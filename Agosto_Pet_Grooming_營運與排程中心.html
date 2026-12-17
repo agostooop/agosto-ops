@@ -1,0 +1,2347 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Agosto Pet Grooming · 門市營運與排程中心</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        :root {
+            --brand-pink: #E83E61;
+            --brand-pink-soft: #FFF1F4;
+            --bg-cream: #FFFDFD;
+            --text-dark: #231F20;
+            --border-soft: #F3E8EC;
+        }
+        body {
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-cream);
+            color: var(--text-dark);
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+            max-width: 100vw;
+        }
+        html {
+            overflow-x: hidden;
+            max-width: 100vw;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .card-soft {
+            background: #FFFFFF;
+            border: 1px solid var(--border-soft);
+            border-radius: 22px;
+            box-shadow: 0 4px 18px rgba(232, 62, 97, 0.04);
+        }
+        .evt-yellow { background: #FEFCE8; border: 1.5px solid #FDE047; color: #713F12; }
+        .evt-green  { background: #ECFDF5; border: 1.5px solid #6EE7B7; color: #064E3B; }
+        .evt-blue   { background: #EFF6FF; border: 1.5px solid #93C5FD; color: #1E3A8A; }
+        .evt-pink   { background: #FFF1F2; border: 1.5px solid #FDA4AF; color: #881337; }
+        .evt-purple { background: #F5F3FF; border: 1.5px solid #C4B5FD; color: #4C1D95; }
+    </style>
+</head>
+<body class="min-h-screen pb-36 md:pb-20 select-none">
+
+    <div id="toast-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[90] px-4 py-2.5 rounded-full bg-[#231F20] text-white text-xs font-black shadow-xl transition"></div>
+
+    <!-- ==================== 1. 登入畫面 ==================== -->
+    <div id="login-screen" class="fixed inset-0 z-50 bg-[#FFFDFD] flex items-center justify-center p-5">
+        <div class="w-full max-w-md card-soft p-7 text-center">
+            <div class="w-16 h-16 mx-auto rounded-3xl bg-[#FFF1F4] flex items-center justify-center text-3xl mb-3 shadow-inner">🐾</div>
+            <h1 id="login-shop-title" class="text-2xl font-black tracking-tight text-[#231F20]">Agosto Pet Grooming</h1>
+            <p class="text-xs text-gray-500 mt-1 mb-6">門市美容排程 · 排班管理 · 套票與營運系統</p>
+
+            <div class="space-y-3 text-left">
+                <label class="block text-xs font-bold text-gray-600 ml-1">請輸入門市通行密碼</label>
+                <input id="login-pin" type="password" inputmode="numeric" maxlength="12" placeholder="••••"
+                    class="w-full px-4 py-3.5 rounded-2xl border border-gray-200 text-center text-xl font-black tracking-[0.35em] focus:outline-none focus:border-[#E83E61]"
+                    onkeydown="if(event.key==='Enter') handleLogin()">
+                <button type="button" onclick="handleLogin()"
+                    class="w-full py-3.5 rounded-2xl bg-[#E83E61] text-white font-black text-base shadow-lg shadow-pink-200 active:scale-[0.99] transition">
+                    解鎖進入工作台
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. 主應用程式 ==================== -->
+    <div id="app-shell" class="hidden max-w-6xl mx-auto">
+
+        <header class="sticky top-0 z-30 bg-[#E83E61] text-white px-4 py-3 shadow-md">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="openSettingsModal()" class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center text-base shrink-0" title="系統與雲端設定">☰</button>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span id="header-shop-name" class="font-black text-base truncate">Agosto Pet Grooming</span>
+                            <span id="role-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-white/20 shrink-0">員工模式</span>
+                        </div>
+                        <button type="button" onclick="openCloudModal()" class="flex items-center gap-1 text-[11px] text-pink-100 mt-0.5 text-left">
+                            <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block"></span>
+                            <span id="sync-status-text" class="truncate">📱 本機即時儲存 · 點擊檢視同步說明</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openGlobalSearch()" class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center text-sm" title="搜尋客人與毛孩">🔍</button>
+                    <button type="button" id="btn-boss-toggle" onclick="toggleBossMode()"
+                        class="px-3 py-1.5 rounded-full bg-white text-[#E83E61] font-black text-xs shadow-sm">
+                        👑 老闆登入
+                    </button>
+                    <button type="button" onclick="openBookingModal(selectedDateStr)"
+                        class="w-9 h-9 rounded-full bg-white text-[#E83E61] font-black text-xl flex items-center justify-center shadow-sm" title="新增預約">
+                        +
+                    </button>
+                </div>
+            </div>
+
+            <div id="boss-quick-bar" class="hidden flex items-center gap-2 mt-2.5 pt-2 border-t border-white/20 text-xs font-black">
+                <span class="text-[11px] text-pink-100 shrink-0">👑 老闆專區：</span>
+                <button type="button" onclick="switchTab('finance')" id="quick-btn-finance"
+                    class="px-3 py-1 rounded-full bg-amber-300 text-amber-950 shadow-xs">
+                    💰 門市公司帳
+                </button>
+                <button type="button" onclick="switchTab('homevisit')" id="quick-btn-homevisit"
+                    class="px-3 py-1 rounded-full bg-purple-200 text-purple-950 shadow-xs">
+                    🏠 專屬護理·外勤收入
+                </button>
+            </div>
+
+            <nav class="hidden md:flex items-center gap-2 mt-2.5 pt-2 border-t border-white/15 text-xs font-bold">
+                <button type="button" onclick="switchTab('calendar')" data-tab="calendar" class="nav-btn px-3.5 py-1.5 rounded-full bg-white text-[#E83E61]">📅 預約排程</button>
+                <button type="button" onclick="switchTab('pets')" data-tab="pets" class="nav-btn px-3.5 py-1.5 rounded-full bg-white/15 text-white">🐾 毛孩檔案與套票</button>
+                <button type="button" onclick="switchTab('schedule')" data-tab="schedule" class="nav-btn px-3.5 py-1.5 rounded-full bg-white/15 text-white">⏰ 員工排班</button>
+                <button type="button" onclick="switchTab('retail')" data-tab="retail" class="nav-btn px-3.5 py-1.5 rounded-full bg-white/15 text-white">🛍️ 門市零售</button>
+                <button type="button" id="desk-tab-finance" onclick="switchTab('finance')" data-tab="finance" class="hidden nav-btn px-3.5 py-1.5 rounded-full bg-amber-300 text-amber-950 font-black">💰 老闆收支與分帳</button>
+                <button type="button" id="desk-tab-homevisit" onclick="switchTab('homevisit')" data-tab="homevisit" class="hidden nav-btn px-3.5 py-1.5 rounded-full bg-purple-200 text-purple-950 font-black">🏠 專屬護理·外勤</button>
+            </nav>
+        </header>
+
+        <main class="pt-3 space-y-4">
+
+            <!-- ========== TAB 1：預約排程 ========== -->
+            <section id="tab-calendar" class="space-y-3">
+                <div class="mx-3 card-soft p-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="shiftCalendarMonth(-1)" class="w-8 h-8 rounded-full bg-gray-100 font-black text-gray-600 flex items-center justify-center">‹</button>
+                            <h2 id="cal-current-label" class="text-lg font-black tracking-tight">2026年12月</h2>
+                            <button type="button" onclick="shiftCalendarMonth(1)" class="w-8 h-8 rounded-full bg-gray-100 font-black text-gray-600 flex items-center justify-center">›</button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="goToday()" class="px-2.5 py-1 rounded-full bg-[#E83E61] text-white text-xs font-black">今日</button>
+                            <div id="cal-day-summary-pill" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-black">
+                                選日 $0 · 0項
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 mt-3 overflow-x-auto no-scrollbar pb-0.5">
+                        <div id="staff-filter-pills" class="flex items-center gap-1.5 shrink-0 text-xs font-bold"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white border-y border-gray-200">
+                    <div class="grid grid-cols-7 text-center text-[11px] font-bold text-gray-400 py-2 border-b border-gray-100">
+                        <div class="text-red-400">週日</div><div>週一</div><div>週二</div><div>週三</div><div>週四</div><div>週五</div><div class="text-sky-500">週六</div>
+                    </div>
+                    <div id="month-grid-cells" class="grid grid-cols-7 bg-white"></div>
+                </div>
+            </section>
+
+            <!-- ========== TAB 2：毛孩檔案與套票紀錄 ========== -->
+            <section id="tab-pets" class="hidden px-3.5 space-y-3">
+                <div class="card-soft p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                            <input id="pet-search-input" type="text" oninput="renderPetsView()" placeholder="搜尋毛孩、主人、電話、地址..." class="flex-1 px-3.5 py-2 rounded-2xl border border-gray-200 text-xs font-bold focus:outline-none focus:border-[#E83E61]">
+                            <select id="pet-species-filter" onchange="renderPetsView()" class="px-2.5 py-2 rounded-2xl border border-gray-200 text-xs font-bold bg-white">
+                                <option value="all">全部物種</option>
+                                <option value="dog">🐶 狗狗</option>
+                                <option value="cat">🐱 貓咪</option>
+                            </select>
+                        </div>
+                        <button type="button" onclick="openPetModal()" class="px-3.5 py-2 rounded-2xl bg-[#E83E61] text-white text-xs font-black">
+                            + 登記新毛孩
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-bold text-gray-500">共登記 <b id="pet-stat-total" class="text-[#231F20]">0</b> 隻毛孩</span>
+                        <button type="button" onclick="toggleLowPkgPanel()" class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-black">
+                            🎟️ 剩餘 1 堂待續購：<span id="pet-stat-low">0 戶</span>
+                        </button>
+                    </div>
+                    <div id="low-pkg-panel" class="hidden mt-3 p-3 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+                        <div id="low-pkg-list" class="space-y-1.5"></div>
+                    </div>
+                </div>
+
+                <div id="pets-list-container" class="space-y-2.5"></div>
+
+                <div class="card-soft p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-black">🎟️ 套票購買／扣堂歷史明細</h3>
+                        <span id="pkg-history-count" class="text-xs text-gray-400">0 筆</span>
+                    </div>
+                    <div id="pkg-history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+                </div>
+            </section>
+
+            <!-- ========== TAB 3：員工排班表（含本月上班時數統計） ========== -->
+            <section id="tab-schedule" class="hidden px-3.5 space-y-3">
+                <div class="card-soft p-4">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div>
+                            <h2 class="text-base font-black">員工月曆排班表</h2>
+                            <p class="text-xs text-gray-500">點擊月曆日期快速設定班次（過去日期自動鎖定僅限老闆修改）</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="shiftScheduleMonth(-1)" class="w-8 h-8 rounded-full bg-gray-100 font-black">‹</button>
+                            <span id="sched-month-label" class="text-sm font-black px-1">2026年12月</span>
+                            <button type="button" onclick="shiftScheduleMonth(1)" class="w-8 h-8 rounded-full bg-gray-100 font-black">›</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-7 text-center text-[11px] font-bold text-gray-400 mb-1.5">
+                        <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                    </div>
+                    <div id="sched-month-grid" class="grid grid-cols-7 gap-1"></div>
+                </div>
+
+                <div class="card-soft p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 id="sched-selected-date-title" class="text-sm font-black">排班設定</h3>
+                            <p id="sched-lock-hint" class="text-[11px] text-gray-500 mt-0.5">點擊下方按鈕設定上班時間或休假</p>
+                        </div>
+                        <span id="sched-lock-badge" class="hidden px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 text-[11px] font-black">🔒 過期已鎖定</span>
+                    </div>
+                    <div id="sched-staff-cards" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+                </div>
+
+                <div class="card-soft p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-black">🕒 本月上班時數統計（方便出薪資）</h3>
+                            <p class="text-[11px] text-gray-500">自動依據每日設定的上班時間加總，可輸入時薪試算本月薪資</p>
+                        </div>
+                        <span id="sched-hours-month-badge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-black"></span>
+                    </div>
+                    <div id="sched-monthly-hours-grid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+                </div>
+            </section>
+
+            <!-- ========== TAB 4：門市零售 ========== -->
+            <section id="tab-retail" class="hidden px-3.5 space-y-3">
+                <div class="card-soft p-4">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h2 class="text-base font-black">門市商品與零售開單</h2>
+                            <p class="text-xs text-gray-500">零食、洗毛精、保健品銷售自動計入門市零售帳目</p>
+                        </div>
+                        <button type="button" onclick="openProductModal()" class="px-3.5 py-2 rounded-2xl bg-[#E83E61] text-white text-xs font-black">
+                            + 新增商品
+                        </button>
+                    </div>
+                    <div id="retail-products-grid" class="grid grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+                </div>
+
+                <div class="card-soft p-4">
+                    <h3 class="text-sm font-black mb-2">🧾 今日／近期門市零售紀錄</h3>
+                    <div id="retail-sales-list" class="space-y-2"></div>
+                </div>
+            </section>
+
+            <!-- ========== TAB 5：老闆收支與分帳 ========== -->
+            <section id="tab-finance" class="hidden px-3.5 space-y-3">
+                <div class="card-soft p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-black">💰 門市營運收支總表（公司帳）</h2>
+                            <p class="text-xs text-gray-500">日托、美容、寄宿95折加購洗澡、套票與門市零售分項統計</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="switchTab('homevisit')" class="px-3 py-2 rounded-2xl bg-purple-100 text-purple-900 text-xs font-black">
+                                🏠 切換專屬護理收入 →
+                            </button>
+                            <button type="button" onclick="openExpenseModal()" class="px-3 py-2 rounded-2xl bg-gray-900 text-white text-xs font-black">
+                                + 登記支出
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="finance-summary-cards" class="grid grid-cols-2 md:grid-cols-4 gap-2.5"></div>
+                </div>
+
+                <div class="card-soft p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-black">📊 本月 vs 上個月營業額對照表</h3>
+                            <p class="text-[11px] text-gray-500">自動比對各項目成長與衰退，一眼看出哪裡需要改進</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="shiftFinanceMonth(-1)" class="w-7 h-7 rounded-full bg-gray-100 font-black text-xs">‹</button>
+                            <span id="fin-compare-month-label" class="text-xs font-black px-1"></span>
+                            <button type="button" onclick="shiftFinanceMonth(1)" class="w-7 h-7 rounded-full bg-gray-100 font-black text-xs">›</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs border-collapse">
+                            <thead>
+                                <tr class="border-b border-gray-200 text-gray-500 text-left">
+                                    <th class="py-2 pr-2 font-black">項目</th>
+                                    <th id="fin-th-prev" class="py-2 px-2 text-right font-bold">上個月</th>
+                                    <th id="fin-th-curr" class="py-2 px-2 text-right font-black text-[#231F20]">本月</th>
+                                    <th class="py-2 pl-2 text-right font-black">變化 / 建議</th>
+                                </tr>
+                            </thead>
+                            <tbody id="finance-compare-tbody" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card-soft p-4">
+                    <h3 class="text-sm font-black mb-2">📉 店務支出明細</h3>
+                    <div id="finance-expense-list" class="space-y-2"></div>
+                </div>
+            </section>
+
+            <!-- ========== TAB 6：專屬護理·外勤 ========== -->
+            <section id="tab-homevisit" class="hidden px-3.5 space-y-3">
+                <div class="card-soft p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-black">🏠 專屬護理與外勤收入登記</h2>
+                            <p class="text-xs text-gray-500">獨立統計家庭式寄宿（已自動拆出門市95折洗澡/美容項目）與外勤護理收入</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="switchTab('finance')" class="px-3 py-2 rounded-2xl bg-amber-100 text-amber-900 text-xs font-black">
+                                ← 回門市公司帳
+                            </button>
+                            <button type="button" onclick="openBookingModal(selectedDateStr, 'home')" class="px-3.5 py-2 rounded-2xl bg-purple-600 text-white text-xs font-black shadow-sm">
+                                + 登記專屬護理／外勤收入
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="homevisit-summary-cards" class="grid grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+                </div>
+
+                <div class="card-soft p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-black">📋 專屬護理／寄宿／外勤收入明細（點擊可確認收款或編輯）</h3>
+                        <span id="homevisit-count-badge" class="text-xs font-bold text-purple-700">0 筆</span>
+                    </div>
+                    <div id="homevisit-list" class="space-y-2"></div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- 手機版底部固定導覽列 -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-pink-100 px-1 py-1.5 flex items-center justify-around shadow-lg">
+            <button type="button" onclick="switchTab('calendar')" data-tab="calendar" class="mob-nav-btn flex flex-col items-center text-[11px] font-black text-[#E83E61] py-1 px-2">
+                <span class="text-lg">📅</span><span>預約</span>
+            </button>
+            <button type="button" onclick="switchTab('pets')" data-tab="pets" class="mob-nav-btn flex flex-col items-center text-[11px] font-bold text-gray-400 py-1 px-2">
+                <span class="text-lg">🐾</span><span>毛孩·套票</span>
+            </button>
+            <button type="button" onclick="switchTab('schedule')" data-tab="schedule" class="mob-nav-btn flex flex-col items-center text-[11px] font-bold text-gray-400 py-1 px-2">
+                <span class="text-lg">⏰</span><span>排班</span>
+            </button>
+            <button type="button" onclick="switchTab('retail')" data-tab="retail" class="mob-nav-btn flex flex-col items-center text-[11px] font-bold text-gray-400 py-1 px-2">
+                <span class="text-lg">🛍️</span><span>零售</span>
+            </button>
+            <button type="button" id="mob-tab-finance" onclick="openBossFinanceNav()" data-tab="finance" class="mob-nav-btn flex flex-col items-center text-[11px] font-bold text-gray-400 py-1 px-2">
+                <span class="text-lg">💰</span><span>公司帳</span>
+            </button>
+            <button type="button" id="mob-tab-homevisit" onclick="openBossHomevisitNav()" data-tab="homevisit" class="mob-nav-btn hidden flex flex-col items-center text-[11px] font-bold text-gray-400 py-1 px-2">
+                <span class="text-lg">🏠</span><span>專屬護理</span>
+            </button>
+        </nav>
+    </div>
+
+    <button type="button" id="fab-add-booking" onclick="openBookingModal(selectedDateStr)"
+        class="fixed bottom-28 md:bottom-14 right-4 z-20 px-4 py-3 rounded-full bg-[#E83E61] text-white font-black text-sm shadow-xl shadow-pink-300 flex items-center gap-1.5 active:scale-95 transition">
+        <span class="text-lg leading-none">+</span><span>新增預約</span>
+    </button>
+
+    <!-- MODAL 0：當日簡潔清單 -->
+    <div id="day-agenda-sheet" onclick="closeDayAgendaSheet()" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] flex items-end md:items-center justify-center p-0 md:p-4">
+        <div onclick="event.stopPropagation()" class="bg-white w-full max-w-lg rounded-t-3xl md:rounded-3xl max-h-[82vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="pt-2.5 pb-1 flex justify-center md:hidden">
+                <div class="w-10 h-1 rounded-full bg-gray-300"></div>
+            </div>
+            <div class="px-5 py-3 flex items-center justify-between border-b border-gray-100">
+                <div>
+                    <h3 id="day-sheet-title" class="text-xl font-black tracking-tight text-[#231F20]"></h3>
+                    <p id="day-sheet-subtitle" class="text-xs font-bold text-gray-400 mt-0.5">共 0 項預約 · 點選項目檢視完整詳情</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeDayAgendaSheet(); openBookingModal(selectedDateStr)"
+                        class="w-9 h-9 rounded-full bg-[#231F20] text-white font-black text-xl flex items-center justify-center shadow-sm" title="新增當日預約">
+                        +
+                    </button>
+                    <button type="button" onclick="closeDayAgendaSheet()" class="w-9 h-9 rounded-full bg-gray-100 text-gray-500 font-black text-sm">✕</button>
+                </div>
+            </div>
+            <div id="day-sheet-list" class="px-5 py-3 overflow-y-auto divide-y divide-gray-50 min-h-[220px]"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 1：預約唯讀詳情檢視 -->
+    <div id="booking-detail-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end md:items-center justify-center p-0 md:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl md:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-[#FFFDFD]">
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-pink-50 text-[#E83E61] text-xs font-black">預約確認詳情</span>
+                    <span id="detail-date-time" class="text-xs font-bold text-gray-500"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="enterEditFromDetail()" class="px-3.5 py-1.5 rounded-full bg-[#E83E61] text-white text-xs font-black shadow-sm">
+                        ✏️ 編輯預約
+                    </button>
+                    <button type="button" onclick="closeBookingDetailModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 font-black">✕</button>
+                </div>
+            </div>
+
+            <div id="booking-detail-body" class="p-4 overflow-y-auto space-y-3 text-sm"></div>
+
+            <div class="p-4 border-t border-gray-100 bg-gray-50 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openHealthReportFromDetail()" class="px-3 py-2 rounded-2xl bg-sky-600 text-white text-xs font-black">
+                        🩺 健康報告
+                    </button>
+                    <button type="button" onclick="copyBookingSummaryFromDetail()" class="px-3 py-2 rounded-2xl bg-gray-200 text-gray-800 text-xs font-black">
+                        📋 複製明細
+                    </button>
+                    <button type="button" onclick="whatsappFromDetail()" class="px-3 py-2 rounded-2xl bg-emerald-600 text-white text-xs font-black">
+                        💬 WhatsApp 通知
+                    </button>
+                </div>
+                <button type="button" onclick="togglePaidFromDetail()" id="detail-toggle-paid-btn" class="px-4 py-2 rounded-2xl font-black text-xs">
+                    切換付款狀態
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2：新增 / 編輯預約表單 -->
+    <div id="booking-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end md:items-center justify-center p-0 md:p-4">
+        <div class="bg-white w-full max-w-xl rounded-t-3xl md:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-[#FFFDFD]">
+                <h3 id="bk-modal-title" class="text-base font-black">新增預約登記</h3>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="bk-delete-btn" onclick="deleteCurrentBooking()" class="hidden px-3 py-1 rounded-full bg-red-50 text-red-600 text-xs font-black">刪除</button>
+                    <button type="button" onclick="closeBookingModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 font-black">✕</button>
+                </div>
+            </div>
+
+            <form id="booking-form" onsubmit="saveBookingForm(event)" class="p-4 overflow-y-auto overflow-x-hidden w-full min-w-0 space-y-4 text-sm">
+                <input type="hidden" id="bk-id">
+
+                <div class="space-y-2.5 bg-pink-50/40 p-3.5 rounded-2xl border border-pink-100">
+                    <span class="text-xs font-black text-[#E83E61]">① 客人與毛孩資料（輸入名字或電話自動帶入）</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">客人稱呼 *</label>
+                            <input id="bk-owner-name" type="text" required oninput="onBookingSearchInput()" placeholder="例如：陳小姐" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">聯絡電話 *</label>
+                            <input id="bk-phone" type="tel" required oninput="onBookingSearchInput()" placeholder="例如：91234567" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-bold">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">毛孩名字 *</label>
+                            <input id="bk-pet-name" type="text" required oninput="onBookingSearchInput()" placeholder="例如：芝麻" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">品種</label>
+                            <input id="bk-breed" type="text" placeholder="西施 / 貴婦" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">體重 (kg)</label>
+                            <input id="bk-weight" type="text" placeholder="6.5kg" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white">
+                        </div>
+                    </div>
+                    <div id="bk-live-matches" class="hidden space-y-1.5 pt-1"></div>
+                    <div id="bk-pkg-banner" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
+                        <div class="text-xs font-bold text-amber-900">🎟️ 此毛孩尚有 <span id="bk-pkg-remain" class="font-black text-[#E83E61] text-sm">0</span> 堂套票</div>
+                        <label id="bk-pkg-label" class="inline-flex items-center gap-1.5 text-xs font-black text-amber-950 cursor-pointer">
+                            <input id="bk-use-pkg" type="checkbox" onchange="recalcBookingTotal()" class="w-4 h-4 accent-[#E83E61]">
+                            <span id="bk-pkg-text">使用套票扣 1 堂</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    <span class="text-xs font-black text-gray-700 block">② 選擇服務項目</span>
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 text-xs font-black">
+                        <button type="button" onclick="setServiceCat('dog')" id="scat-dog" class="px-3 py-1.5 rounded-full bg-[#E83E61] text-white shrink-0">🐶 狗狗美容</button>
+                        <button type="button" onclick="setServiceCat('cat')" id="scat-cat" class="px-3 py-1.5 rounded-full bg-gray-100 text-gray-600 shrink-0">🐱 貓貓沖涼</button>
+                        <button type="button" onclick="setServiceCat('board')" id="scat-board" class="px-3 py-1.5 rounded-full bg-gray-100 text-gray-600 shrink-0">🏡 日托/寄宿</button>
+                        <button type="button" onclick="setServiceCat('home')" id="scat-home" class="px-3 py-1.5 rounded-full bg-gray-100 text-gray-600 shrink-0">🏠 專屬外勤</button>
+                        <button type="button" onclick="setServiceCat('single')" id="scat-single" class="px-3 py-1.5 rounded-full bg-gray-100 text-gray-600 shrink-0">✂️ 單項護理</button>
+                    </div>
+                    <div id="service-picker-area" class="p-3 rounded-2xl bg-gray-50 border border-gray-200 space-y-2.5"></div>
+
+                    <div id="blade-size-box" class="hidden p-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
+                        <span class="text-xs font-black text-amber-900">✂️ 選擇電剪刀頭：</span>
+                        <div class="flex items-center gap-1.5 text-xs font-black">
+                            <button type="button" onclick="selectBladeSize('3mm')" id="blade-3mm" class="px-3 py-1 rounded-full bg-white border border-amber-300 text-amber-900">3mm</button>
+                            <button type="button" onclick="selectBladeSize('6mm')" id="blade-6mm" class="px-3 py-1 rounded-full bg-white border border-amber-300 text-amber-900">6mm</button>
+                            <button type="button" onclick="selectBladeSize('9mm')" id="blade-9mm" class="px-3 py-1 rounded-full bg-white border border-amber-300 text-amber-900">9mm</button>
+                        </div>
+                    </div>
+
+                    <div id="home-qty-box" class="hidden p-3 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-black text-purple-900">🐱🐶 基本保姆次數（$150/次）</div>
+                            <div id="home-discount-hint" class="text-[11px] font-bold text-purple-700">預約滿 4 次或以上自動享全單 9 折！</div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="adjustHomeQty(-1)" class="w-8 h-8 rounded-xl bg-white border border-purple-200 font-black text-purple-900">−</button>
+                            <span id="bk-home-qty-label" class="font-black text-sm w-6 text-center text-purple-950">1</span>
+                            <button type="button" onclick="adjustHomeQty(1)" class="w-8 h-8 rounded-xl bg-purple-600 text-white font-black">+</button>
+                        </div>
+                    </div>
+
+                    <div id="board-options-box" class="hidden p-3.5 rounded-2xl bg-pink-50/70 border border-pink-200 space-y-3">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-1">入住日期</label>
+                                <input id="bk-board-checkin" type="date" onchange="syncBoardDateRange()" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-bold text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-1">退房日期</label>
+                                <input id="bk-board-checkout" type="date" onchange="syncBoardDateRange()" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-bold text-xs">
+                            </div>
+                        </div>
+                        <div id="bk-board-nights-summary" class="text-xs font-black text-[#E83E61]"></div>
+                        <div id="bk-daycare-days-row" class="hidden flex items-center justify-between pt-1">
+                            <span class="text-xs font-bold text-gray-700">日托天數 ($150/日)：</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="adjustBoardQty(-1)" class="w-7 h-7 rounded-lg bg-white border border-gray-200 font-black">-</button>
+                                <span id="bk-board-qty-label" class="font-black text-sm w-6 text-center">1</span>
+                                <button type="button" onclick="adjustBoardQty(1)" class="w-7 h-7 rounded-lg bg-white border border-gray-200 font-black">+</button>
+                            </div>
+                        </div>
+                        <div class="pt-2 border-t border-pink-200/70 space-y-2">
+                            <label class="flex items-start gap-2 cursor-pointer">
+                                <input id="bk-board-bath-check" type="checkbox" onchange="toggleBoardBathOptions()" class="w-4 h-4 mt-0.5 accent-[#E83E61]">
+                                <span class="text-xs font-black text-gray-800">🛁 寄宿完結前加購沖涼／美容（享95折 · 入門市帳）</span>
+                            </label>
+                            <div id="bk-board-bath-details" class="hidden space-y-2.5 pl-1">
+                                <div class="flex items-center gap-1.5 text-xs">
+                                    <span class="font-bold text-gray-500">體重級別：</span>
+                                    <button type="button" onclick="setBoardGroomingTier('w1')" id="bgtier-w1" class="px-2.5 py-1 rounded-full bg-amber-500 text-white font-black text-[11px]">3.9kg以下</button>
+                                    <button type="button" onclick="setBoardGroomingTier('w2')" id="bgtier-w2" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-800 font-black text-[11px]">4–7.9kg</button>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5 text-xs font-black">
+                                    <button type="button" onclick="pickBoardGroomingPreset('沖涼')" class="px-3 py-1.5 rounded-full bg-white border border-pink-200 text-gray-700">🛁 沖涼</button>
+                                    <button type="button" onclick="pickBoardGroomingPreset('全剷')" class="px-3 py-1.5 rounded-full bg-white border border-pink-200 text-gray-700">✂️ 全剷</button>
+                                    <button type="button" onclick="pickBoardGroomingPreset('半手剪')" class="px-3 py-1.5 rounded-full bg-white border border-pink-200 text-gray-700">✂️ 半手剪</button>
+                                    <button type="button" onclick="pickBoardGroomingPreset('全手剪')" class="px-3 py-1.5 rounded-full bg-white border border-pink-200 text-gray-700">✂️ 全手剪</button>
+                                    <button type="button" onclick="pickBoardGroomingPreset('貓沖涼')" class="px-3 py-1.5 rounded-full bg-white border border-pink-200 text-gray-700">🐱 貓沖涼</button>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-gray-500 mb-1">加購美容項目名稱</label>
+                                        <input id="bk-board-bath-name" type="text" value="沖涼" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-bold text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-gray-500 mb-1">原價 HK$（自動95折）</label>
+                                        <input id="bk-board-bath-orig" type="number" min="0" value="0" oninput="recalcBookingTotal()" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-black text-[#E83E61] text-right text-xs">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="col-span-2">
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">已選服務名稱 *</label>
+                            <input id="bk-service-name" type="text" required placeholder="例如：沖涼剪毛 - 半手剪" class="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">基本收費 $</label>
+                            <input id="bk-base-price" type="number" min="0" value="0" oninput="recalcBookingTotal()" class="w-full px-3 py-2 rounded-xl border border-gray-200 font-black text-[#E83E61] text-right">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <span class="text-xs font-black text-gray-700 block">③ 附加服務項目（可多選 / 可調次數）</span>
+                    <div id="addons-chips-container" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 min-w-0">
+                    <div class="min-w-0">
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1 truncate">解結加時費 $</label>
+                        <input id="bk-detangle-fee" type="number" min="0" value="0" oninput="recalcBookingTotal()" class="w-full min-w-0 px-2.5 py-2 rounded-xl border border-gray-200 font-bold text-right">
+                    </div>
+                    <div class="min-w-0">
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1 truncate">來回接送費 $</label>
+                        <input id="bk-transport-fee" type="number" min="0" value="0" oninput="recalcBookingTotal()" class="w-full min-w-0 px-2.5 py-2 rounded-xl border border-gray-200 font-bold text-right">
+                    </div>
+                    <div class="min-w-0">
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1 truncate">🏷️ 折扣/加價</label>
+                        <select id="bk-discount-rate" onchange="recalcBookingTotal()" class="w-full min-w-0 px-1.5 py-2 rounded-xl border border-gray-200 font-black text-emerald-600 bg-white text-xs">
+                            <option value="1">原價</option>
+                            <optgroup label="🧧 農曆新年加價 (2027)">
+                                <option value="1.15">+15% (1/23–1/27)</option>
+                                <option value="1.2">+20% (1/28–2/1)</option>
+                                <option value="1.3">+30% (2/2–2/5)</option>
+                            </optgroup>
+                            <optgroup label="🏷️ 優惠折扣">
+                                <option value="0.95">95 折</option>
+                                <option value="0.9">9 折</option>
+                                <option value="0.85">85 折</option>
+                                <option value="0.8">8 折</option>
+                                <option value="0.75">75 折</option>
+                                <option value="0.7">7 折</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="bk-cny-alert" class="hidden p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-black text-red-700"></div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1">負責美容師</label>
+                        <select id="bk-staff" class="w-full px-2.5 py-2 rounded-xl border border-gray-200 font-bold bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1">預約日期</label>
+                        <input id="bk-date" type="date" required onchange="applyCnyRulesByDate(this.value)" class="w-full px-2.5 py-2 rounded-xl border border-gray-200 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1">開始時間</label>
+                        <input id="bk-time" type="time" value="11:00" onchange="bkSelectedTime=this.value; recalcBookingTotal();" class="w-full px-2.5 py-2 rounded-xl border border-gray-200 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1">預計時長</label>
+                        <select id="bk-duration" class="w-full px-2.5 py-2 rounded-xl border border-gray-200 font-bold bg-white">
+                            <option value="30">30 分鐘</option>
+                            <option value="60">1 小時</option>
+                            <option value="90" selected>1.5 小時</option>
+                            <option value="120">2 小時</option>
+                            <option value="150">2.5 小時</option>
+                            <option value="180">3 小時</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">⚠️ 紅底提醒標籤</label>
+                            <input id="bk-alert-tag" type="text" placeholder="例如：洗耳敏感 / 怕吹風" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold text-red-600">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">付款狀態</label>
+                            <select id="bk-paid" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-black bg-white">
+                                <option value="false">⏳ 未付款（到店結帳）</option>
+                                <option value="true">✅ 已付款（入帳）</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1">備註／接送地址</label>
+                        <textarea id="bk-notes" rows="2" placeholder="剪法要求、接送地址或注意事項..." class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs"></textarea>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs font-bold text-purple-800 bg-purple-50 px-3 py-2 rounded-xl border border-purple-100 cursor-pointer">
+                        <input id="bk-is-homevisit" type="checkbox" class="w-4 h-4 accent-purple-600">
+                        <span>🏠 歸類至「專屬護理·外勤」專區（專屬護理帳）</span>
+                    </label>
+                </div>
+
+                <div class="sticky bottom-0 bg-white pt-3 pb-1 border-t border-gray-100 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[11px] text-gray-400 font-bold">應收總金額 · 時間</div>
+                        <div id="bk-total-display" class="text-lg font-black text-[#E83E61]">$0 · 11:00</div>
+                    </div>
+                    <button type="submit" class="px-6 py-3 rounded-2xl bg-[#E83E61] text-white font-black text-sm shadow-lg shadow-pink-200">
+                        ✓ 儲存預約
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3：毛孩健康報告 -->
+    <div id="health-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end md:items-center justify-center p-0 md:p-4">
+        <div class="bg-[#FDF8F9] w-full max-w-lg rounded-t-3xl md:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 bg-white border-b border-pink-100 flex items-center justify-between">
+                <button type="button" onclick="closeHealthModal()" class="px-3.5 py-1.5 rounded-full bg-gray-100 text-gray-600 text-xs font-black">取消</button>
+                <div class="text-center">
+                    <h3 class="text-base font-black">健康報告</h3>
+                    <p id="hr-subtitle" class="text-[11px] text-gray-400 font-bold"></p>
+                </div>
+                <button type="button" onclick="saveHealthReport()" class="px-4 py-1.5 rounded-full bg-[#E83E61] text-white text-xs font-black shadow-sm">儲存</button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-3.5">
+                <div id="hr-history-accordion" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-3">
+                    <button type="button" onclick="toggleHrHistoryList()" class="w-full flex items-center justify-between text-xs font-black text-sky-900">
+                        <span id="hr-history-title">📖 過往洗澡健康回顧</span><span>展開 / 收起 ▾</span>
+                    </button>
+                    <div id="hr-history-items" class="hidden mt-2.5 space-y-2 max-h-48 overflow-y-auto"></div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-pink-100 space-y-2.5">
+                    <div class="font-black text-sm">皮膚 🩺</div>
+                    <div class="flex flex-wrap gap-2 text-xs font-bold" id="hr-skin-opts">
+                        <button type="button" onclick="selectHrOption('skin','正常')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">正常</button>
+                        <button type="button" onclick="selectHrOption('skin','皮膚病')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">皮膚病</button>
+                        <button type="button" onclick="selectHrOption('skin','有腫瘤')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">有腫瘤</button>
+                        <button type="button" onclick="selectHrOption('skin','其他')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">✏️ 其他</button>
+                    </div>
+                    <input id="hr-skin-other" type="text" placeholder="請輸入皮膚其他觀察說明..." class="hidden w-full px-3 py-2 rounded-xl border border-gray-200 text-xs">
+                    <div class="flex items-center gap-2 pt-1">
+                        <label class="px-3.5 py-2 rounded-xl border border-dashed border-gray-300 text-xs font-bold text-gray-600 cursor-pointer">🖼️ 相簿<input type="file" accept="image/*" multiple onchange="handleHrPhotoUpload(event,'skin')" class="hidden"></label>
+                        <label class="px-3.5 py-2 rounded-xl bg-pink-50 text-[#E83E61] text-xs font-black cursor-pointer">📷 影相<input type="file" accept="image/*" capture="environment" onchange="handleHrPhotoUpload(event,'skin')" class="hidden"></label>
+                    </div>
+                    <div id="hr-skin-photos" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-pink-100 space-y-2.5">
+                    <div class="font-black text-sm">耳朵 👂</div>
+                    <div class="flex flex-wrap gap-2 text-xs font-bold" id="hr-ear-opts">
+                        <button type="button" onclick="selectHrOption('ear','正常')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">正常</button>
+                        <button type="button" onclick="selectHrOption('ear','發炎')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">發炎</button>
+                        <button type="button" onclick="selectHrOption('ear','有耳蟎')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">有耳蟎</button>
+                        <button type="button" onclick="selectHrOption('ear','其他')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">✏️ 其他</button>
+                    </div>
+                    <input id="hr-ear-other" type="text" placeholder="請輸入耳朵其他觀察說明..." class="hidden w-full px-3 py-2 rounded-xl border border-gray-200 text-xs">
+                    <div class="flex items-center gap-2 pt-1">
+                        <label class="px-3.5 py-2 rounded-xl border border-dashed border-gray-300 text-xs font-bold text-gray-600 cursor-pointer">🖼️ 相簿<input type="file" accept="image/*" multiple onchange="handleHrPhotoUpload(event,'ear')" class="hidden"></label>
+                        <label class="px-3.5 py-2 rounded-xl bg-pink-50 text-[#E83E61] text-xs font-black cursor-pointer">📷 影相<input type="file" accept="image/*" capture="environment" onchange="handleHrPhotoUpload(event,'ear')" class="hidden"></label>
+                    </div>
+                    <div id="hr-ear-photos" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-pink-100 space-y-2.5">
+                    <div class="font-black text-sm">情緒 😊</div>
+                    <div class="flex flex-wrap gap-2 text-xs font-bold" id="hr-mood-opts">
+                        <button type="button" onclick="selectHrOption('mood','良好')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">良好</button>
+                        <button type="button" onclick="selectHrOption('mood','緊張')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">緊張</button>
+                        <button type="button" onclick="selectHrOption('mood','攻擊性')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">攻擊性</button>
+                        <button type="button" onclick="selectHrOption('mood','其他')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">✏️ 其他</button>
+                    </div>
+                    <input id="hr-mood-other" type="text" placeholder="請輸入情緒其他觀察說明..." class="hidden w-full px-3 py-2 rounded-xl border border-gray-200 text-xs">
+                    <div class="flex items-center gap-2 pt-1">
+                        <label class="px-3.5 py-2 rounded-xl border border-dashed border-gray-300 text-xs font-bold text-gray-600 cursor-pointer">🖼️ 相簿<input type="file" accept="image/*" multiple onchange="handleHrPhotoUpload(event,'mood')" class="hidden"></label>
+                        <label class="px-3.5 py-2 rounded-xl bg-pink-50 text-[#E83E61] text-xs font-black cursor-pointer">📷 影相<input type="file" accept="image/*" capture="environment" onchange="handleHrPhotoUpload(event,'mood')" class="hidden"></label>
+                    </div>
+                    <div id="hr-mood-photos" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-pink-100 space-y-2.5">
+                    <div class="font-black text-sm">剪甲 ✂️</div>
+                    <div class="flex flex-wrap gap-2 text-xs font-bold" id="hr-nail-opts">
+                        <button type="button" onclick="selectHrOption('nail','已修剪')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">已修剪</button>
+                        <button type="button" onclick="selectHrOption('nail','過長')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">過長</button>
+                        <button type="button" onclick="selectHrOption('nail','斷裂')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">斷裂</button>
+                        <button type="button" onclick="selectHrOption('nail','其他')" class="hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">✏️ 其他</button>
+                    </div>
+                    <input id="hr-nail-other" type="text" placeholder="請輸入剪甲其他觀察說明..." class="hidden w-full px-3 py-2 rounded-xl border border-gray-200 text-xs">
+                    <div class="flex items-center gap-2 pt-1">
+                        <label class="px-3.5 py-2 rounded-xl border border-dashed border-gray-300 text-xs font-bold text-gray-600 cursor-pointer">🖼️ 相簿<input type="file" accept="image/*" multiple onchange="handleHrPhotoUpload(event,'nail')" class="hidden"></label>
+                        <label class="px-3.5 py-2 rounded-xl bg-pink-50 text-[#E83E61] text-xs font-black cursor-pointer">📷 影相<input type="file" accept="image/*" capture="environment" onchange="handleHrPhotoUpload(event,'nail')" class="hidden"></label>
+                    </div>
+                    <div id="hr-nail-photos" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4：毛孩檔案與套票 -->
+    <div id="pet-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end md:items-center justify-center p-0 md:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl md:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
+                <h3 id="pet-modal-title" class="text-base font-black">登記毛孩檔案／購買套票</h3>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="pm-delete-btn" onclick="deleteCurrentPet()" class="hidden px-3 py-1 rounded-full bg-red-50 text-red-600 text-xs font-black">刪除毛孩</button>
+                    <button type="button" onclick="closePetModal()" class="w-8 h-8 rounded-full bg-gray-100 font-black text-gray-500">✕</button>
+                </div>
+            </div>
+            <form onsubmit="savePetForm(event)" class="p-4 overflow-y-auto space-y-3 text-sm">
+                <input type="hidden" id="pm-id">
+                <div class="flex items-center gap-3 p-3 rounded-2xl bg-pink-50/50 border border-pink-100">
+                    <div id="pm-photo-preview" class="w-16 h-16 rounded-2xl bg-white border border-pink-200 flex items-center justify-center text-2xl overflow-hidden shrink-0">🐾</div>
+                    <div class="space-y-1.5">
+                        <div class="text-xs font-black text-gray-700">📸 毛孩照片（點擊頭像可放大查看）</div>
+                        <div class="flex gap-2">
+                            <label class="px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-bold cursor-pointer">🖼️ 選照片<input type="file" accept="image/*" onchange="handlePetPhotoInput(event)" class="hidden"></label>
+                            <label class="px-3 py-1.5 rounded-xl bg-[#E83E61] text-white text-xs font-bold cursor-pointer">📷 拍照<input type="file" accept="image/*" capture="environment" onchange="handlePetPhotoInput(event)" class="hidden"></label>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-[11px] font-bold text-gray-500 mb-1">毛孩名字 *</label><input id="pm-name" type="text" required class="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold"></div>
+                    <div><label class="block text-[11px] font-bold text-gray-500 mb-1">物種</label><select id="pm-species" class="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold bg-white"><option value="dog">🐶 狗狗</option><option value="cat">🐱 貓咪</option></select></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-[11px] font-bold text-gray-500 mb-1">品種</label><input id="pm-breed" type="text" placeholder="西施 / 英國短毛貓" class="w-full px-3 py-2 rounded-xl border border-gray-200"></div>
+                    <div><label class="block text-[11px] font-bold text-gray-500 mb-1">體重 (kg)</label><input id="pm-weight" type="text" placeholder="6.5kg" class="w-full px-3 py-2 rounded-xl border border-gray-200"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-[11px] font-bold text-gray-500 mb-1">主人稱呼 *</label><input id="pm-owner" type="text" required class="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold"></div>
+                    <div><label class="block text-[11px] font-bold text-gray-500 mb-1">聯絡電話 *</label><input id="pm-phone" type="tel" required class="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold"></div>
+                </div>
+                <div><label class="block text-[11px] font-bold text-gray-500 mb-1">📍 接送／上門地址</label><input id="pm-address" type="text" placeholder="例如：九龍旺角彌敦道..." class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-[11px] font-bold text-gray-500 mb-1">固定沖涼價 $</label><input id="pm-bath-price" type="number" min="0" value="320" class="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold"></div>
+                    <div><label class="block text-[11px] font-bold text-gray-500 mb-1">固定剪毛價 $</label><input id="pm-trim-price" type="number" min="0" value="530" class="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold"></div>
+                </div>
+                <div><label class="block text-[11px] font-bold text-gray-500 mb-1">性格／敏感備註</label><input id="pm-notes" type="text" placeholder="例如：洗耳敏感、怕風筒" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs"></div>
+                <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+                    <div class="flex items-center justify-between"><span class="text-xs font-black text-amber-900">🎟️ 購買／續購套票（自動入套票帳）</span><span class="text-xs font-bold text-amber-700">現有剩餘：<b id="pm-current-pkg">0</b> 堂</span></div>
+                    <div class="flex flex-wrap gap-1.5 text-xs font-black">
+                        <button type="button" onclick="applyPkgPreset('沖涼 5 堂套票', 5, 1600)" class="px-2.5 py-1.5 rounded-xl bg-white border border-amber-300 text-amber-900">🛁 沖涼 5 堂 ($1600)</button>
+                        <button type="button" onclick="applyPkgPreset('剪毛（大修）5 堂', 5, 2400)" class="px-2.5 py-1.5 rounded-xl bg-white border border-amber-300 text-amber-900">✂️ 剪毛 5 堂 ($2400)</button>
+                        <button type="button" onclick="applyPkgPreset('買 5 送 1 (共6堂)', 6, 2650)" class="px-2.5 py-1.5 rounded-xl bg-amber-500 text-white">🌟 買 5 送 1 (6堂)</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <div><label class="block text-[10px] font-bold text-amber-800">方案名稱</label><input id="pm-pkg-plan" type="text" placeholder="無加購留空" class="w-full px-2.5 py-1.5 rounded-xl border border-amber-200 bg-white text-xs"></div>
+                        <div><label class="block text-[10px] font-bold text-amber-800">新增堂數</label><input id="pm-pkg-add" type="number" min="0" value="0" class="w-full px-2.5 py-1.5 rounded-xl border border-amber-200 bg-white text-xs font-black"></div>
+                        <div><label class="block text-[10px] font-bold text-amber-800">實收金額 $</label><input id="pm-pkg-fee" type="number" min="0" value="0" class="w-full px-2.5 py-1.5 rounded-xl border border-amber-200 bg-white text-xs font-black text-[#E83E61]"></div>
+                    </div>
+                </div>
+                <div id="pm-health-section" class="hidden p-3 rounded-2xl bg-sky-50/80 border border-sky-200 space-y-2.5">
+                    <div class="flex items-center justify-between"><span class="text-xs font-black text-sky-900">🩺 歷次健康報告（點擊相片可放大查看）</span><button type="button" id="pm-add-hr-btn" class="px-2.5 py-1 rounded-full bg-sky-600 text-white text-[11px] font-black">+ 新增報告</button></div>
+                    <div id="pm-health-list" class="space-y-2 max-h-56 overflow-y-auto"></div>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-[#E83E61] text-white font-black text-sm shadow-lg">✓ 儲存毛孩檔案</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 5~10 -->
+    <div id="pet-health-history-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end md:items-center justify-center p-0 md:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl md:rounded-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
+                <h3 id="phh-title" class="text-base font-black">🩺 歷次健康報告紀錄</h3>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="phh-add-btn" class="px-3 py-1 rounded-full bg-sky-600 text-white text-xs font-black">+ 新增報告</button>
+                    <button type="button" onclick="document.getElementById('pet-health-history-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-100 font-black text-gray-500">✕</button>
+                </div>
+            </div>
+            <div id="phh-list" class="p-4 overflow-y-auto space-y-3"></div>
+        </div>
+    </div>
+
+    <div id="photo-lightbox-modal" onclick="closePhotoLightbox()" class="hidden fixed inset-0 z-[70] bg-black/90 flex flex-col items-center justify-center p-4">
+        <button type="button" onclick="closePhotoLightbox()" class="self-end mb-3 px-4 py-1.5 rounded-full bg-white/20 text-white text-xs font-black">✕ 關閉相片</button>
+        <img id="photo-lightbox-img" src="" onclick="event.stopPropagation()" class="max-w-full max-h-[80vh] rounded-2xl object-contain shadow-2xl border border-white/20">
+        <p id="photo-lightbox-caption" class="text-xs text-white/80 font-bold mt-3"></p>
+    </div>
+
+    <div id="boss-login-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl">👑</div>
+            <div><h3 class="text-lg font-black">老闆後台驗證</h3><p class="text-xs text-gray-500 mt-0.5">輸入老闆密碼以開啟營運收支、專屬護理與系統設定</p></div>
+            <input id="boss-pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="••••" onkeydown="if(event.key==='Enter') confirmBossLogin()" class="w-full px-4 py-3 rounded-2xl border border-gray-200 text-center text-lg font-black tracking-[0.3em] focus:outline-none focus:border-[#E83E61]">
+            <div class="flex gap-2">
+                <button type="button" onclick="closeBossLoginModal()" class="flex-1 py-2.5 rounded-2xl bg-gray-100 text-gray-600 font-bold text-xs">取消</button>
+                <button type="button" onclick="confirmBossLogin()" class="flex-1 py-2.5 rounded-2xl bg-[#E83E61] text-white font-black text-xs">確認解鎖</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black">⚙️ 系統設定與資料備份</h3>
+                <button type="button" onclick="document.getElementById('settings-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-100 font-black">✕</button>
+            </div>
+            <div class="space-y-3 text-sm">
+                <div><label class="block text-xs font-bold text-gray-500 mb-1">店舖名稱</label><input id="set-shop-name" type="text" class="w-full px-3 py-2 rounded-xl border border-gray-200 font-bold"></div>
+                <div id="set-passwords-box" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+                    <div class="text-xs font-black text-amber-900">👑 系統密碼管理（建議改成專屬自訂密碼）</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><label class="block text-[11px] font-bold text-gray-600 mb-1">員工通行密碼</label><input id="set-staff-pin" type="password" maxlength="12" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-black"></div>
+                        <div><label class="block text-[11px] font-bold text-gray-600 mb-1">老闆專屬密碼</label><input id="set-boss-pin" type="password" maxlength="12" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-black text-[#E83E61]"></div>
+                    </div>
+                </div>
+                <div id="set-passwords-locked-msg" class="p-3 rounded-2xl bg-gray-50 border border-gray-200 text-xs font-bold text-gray-500 text-center">🔒 系統密碼設定僅限老闆登入後修改</div>
+                <button type="button" onclick="saveShopSettings()" class="w-full py-2.5 rounded-2xl bg-[#E83E61] text-white font-black text-xs">儲存設定</button>
+                <div class="pt-3 border-t border-gray-100 space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="exportBackupJson()" class="py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">⬇️ 匯出備份檔</button>
+                        <label class="py-2.5 rounded-xl bg-sky-50 text-sky-700 font-bold text-xs text-center cursor-pointer border border-sky-200">⬆️ 匯入還原備份<input type="file" accept="application/json,.json" onchange="importBackupJson(event)" class="hidden"></label>
+                    </div>
+                    <button type="button" onclick="logoutSystem()" class="w-full py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-xs">🔒 鎖定登出</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="global-search-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start justify-center p-4 pt-14">
+        <div class="bg-white w-full max-w-lg rounded-3xl p-4 space-y-3 shadow-2xl">
+            <div class="flex items-center gap-2">
+                <input id="global-search-input" type="text" oninput="runGlobalSearch()" placeholder="搜尋客人、毛孩、電話、服務..." class="flex-1 px-4 py-2.5 rounded-2xl border border-gray-200 text-sm font-bold focus:outline-none focus:border-[#E83E61]">
+                <button type="button" onclick="document.getElementById('global-search-modal').classList.add('hidden')" class="w-9 h-9 rounded-full bg-gray-100 font-black">✕</button>
+            </div>
+            <div id="global-search-results" class="max-h-80 overflow-y-auto space-y-2"></div>
+        </div>
+    </div>
+
+    <div id="product-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3">
+            <h3 class="font-black text-base">新增門市零售商品</h3>
+            <input id="prod-name" type="text" placeholder="商品名稱（例如：天然鴨肉乾）" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+                <input id="prod-price" type="number" placeholder="售價 $" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-bold">
+                <input id="prod-stock" type="number" placeholder="庫存數量" value="10" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm">
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="document.getElementById('product-modal').classList.add('hidden')" class="flex-1 py-2 rounded-xl bg-gray-100 text-xs font-bold">取消</button>
+                <button type="button" onclick="saveNewProduct()" class="flex-1 py-2 rounded-xl bg-[#E83E61] text-white text-xs font-black">新增</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="expense-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3">
+            <h3 class="font-black text-base">登記店務支出</h3>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-black">
+                <button type="button" onclick="pickExpenseCategory('耗材')" class="px-2.5 py-1 rounded-full bg-pink-50 text-[#E83E61] border border-pink-200">🧴 耗材</button>
+                <button type="button" onclick="pickExpenseCategory('租金')" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">🏢 租金</button>
+                <button type="button" onclick="pickExpenseCategory('水電')" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">💡 水電</button>
+                <button type="button" onclick="pickExpenseCategory('其他')" class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-200">📌 其他</button>
+            </div>
+            <input id="exp-title" type="text" placeholder="支出項目（例如：洗毛精補貨 / 租金）" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+                <input id="exp-amount" type="number" placeholder="金額 $" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-black text-red-600">
+                <input id="exp-date" type="date" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold">
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="document.getElementById('expense-modal').classList.add('hidden')" class="flex-1 py-2 rounded-xl bg-gray-100 text-xs font-bold">取消</button>
+                <button type="button" onclick="saveNewExpense()" class="flex-1 py-2 rounded-xl bg-gray-900 text-white text-xs font-black">儲存支出</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-base">☁️ 多裝置即時同步說明</h3>
+                <button type="button" onclick="document.getElementById('cloud-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-100 font-black">✕</button>
+            </div>
+            <p class="text-xs text-gray-600 leading-relaxed">
+                目前所有預約、毛孩檔案、照片、健康報告、套票與排班皆已自動即時儲存在本機瀏覽器中。您也可隨時透過左上角「☰ 系統設定 → 匯出備份檔 / 匯入還原備份」保存或搬移完整資料。
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'agosto_pet_ops_v12';
+
+        function getTodayStr() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function getCnyRuleForDate(dateStr) {
+            if (!dateStr) return null;
+            if (dateStr >= '2027-01-23' && dateStr <= '2027-01-27') return { rate: '1.15', pct: 15, label: '1/23–1/27' };
+            if (dateStr >= '2027-01-28' && dateStr <= '2027-02-01') return { rate: '1.2', pct: 20, label: '1/28–2/1' };
+            if (dateStr >= '2027-02-02' && dateStr <= '2027-02-05') return { rate: '1.3', pct: 30, label: '2/2–2/5' };
+            return null;
+        }
+
+        function isCnyHoliday(dateStr) {
+            return dateStr && dateStr >= '2027-02-06' && dateStr <= '2027-02-12';
+        }
+
+        function applyCnyRulesByDate(dateStr) {
+            const rule = getCnyRuleForDate(dateStr);
+            const isHoliday = isCnyHoliday(dateStr);
+            const discSelect = document.getElementById('bk-discount-rate');
+            const pkgInput = document.getElementById('bk-use-pkg');
+            const pkgText = document.getElementById('bk-pkg-text');
+            const pkgLabel = document.getElementById('bk-pkg-label');
+            const alertBox = document.getElementById('bk-cny-alert');
+            const homeHint = document.getElementById('home-discount-hint');
+
+            if (isHoliday) {
+                if (discSelect) { discSelect.value = '1'; discSelect.disabled = false; }
+                if (pkgInput) pkgInput.disabled = false;
+                if (pkgText) pkgText.textContent = '使用套票扣 1 堂';
+                if (pkgLabel) pkgLabel.classList.remove('opacity-60', 'cursor-not-allowed');
+                if (alertBox) {
+                    alertBox.textContent = '🏮 年初一至初七（2/6–2/12）全線店休，請勿安排門市預約！';
+                    alertBox.classList.remove('hidden');
+                }
+                if (homeHint) homeHint.textContent = '🏮 年初一至初七店休期間';
+            } else if (rule) {
+                if (discSelect) { discSelect.value = rule.rate; discSelect.disabled = true; }
+                if (pkgInput) {
+                    pkgInput.checked = false;
+                    pkgInput.disabled = true;
+                }
+                if (pkgText) pkgText.textContent = '🚫 過年加價期間禁用套票';
+                if (pkgLabel) pkgLabel.classList.add('opacity-60', 'cursor-not-allowed');
+                if (alertBox) {
+                    alertBox.textContent = `🧧 農曆新年加價期間（${rule.label}）：已自動鎖定 +${rule.pct}%，所有優惠暫停、禁止使用套票`;
+                    alertBox.classList.remove('hidden');
+                }
+                if (homeHint) homeHint.textContent = '🚫 新年加價期間所有優惠暫停';
+            } else {
+                if (discSelect) discSelect.disabled = false;
+                if (pkgInput) pkgInput.disabled = false;
+                if (pkgText) pkgText.textContent = '使用套票扣 1 堂';
+                if (pkgLabel) pkgLabel.classList.remove('opacity-60', 'cursor-not-allowed');
+                if (alertBox) alertBox.classList.add('hidden');
+                if (homeHint) homeHint.textContent = bkHomeQty >= 4 ? '🎉 已滿 4 次！自動享全單 9 折優惠' : '預約滿 4 次或以上自動享全單 9 折！';
+            }
+            recalcBookingTotal();
+        }
+
+        const DOG_WEIGHT_TIERS = [
+            { id: 'w1', label: '3.9kg以下', bathShort: 220, bathLong: 280, shave: 380, half: 480, full: 580 },
+            { id: 'w2', label: '4–7.9kg',   bathShort: 260, bathLong: 320, shave: 430, half: 530, full: 630 },
+            { id: 'w3', label: '8–12.9kg',  bathShort: 320, bathLong: 380, shave: 500, half: 730, full: 830 },
+            { id: 'w4', label: '13–19.9kg', bathShort: 400, bathLong: 480, shave: 620, half: 0,   full: 0 },
+            { id: 'w5', label: '20kg以上',  bathShort: 520, bathLong: 620, shave: 780, half: 0,   full: 0 }
+        ];
+
+        const ADDON_ITEMS = [
+            '刷牙 (+$80)',
+            '深層皮膚調理護理 (+$100)',
+            '驅蟲除蚤 (+$100)',
+            '護膚按摩舒壓 SPA (+$120)',
+            '貴賓嘴 (+$80)',
+            '貴賓腳 (+$80)',
+            '剷結 (+$30 / 15分鐘)',
+            '全人手解結 (+$50 / 15分鐘)'
+        ];
+
+        const HOME_ADDON_ITEMS = [
+            '附加放狗散步 (+30分鐘) (+$100)',
+            '協助餵藥護理 (+$80)',
+            '刷牙 (+$80)',
+            '拔耳毛 or 洗耳 (+$80)',
+            '剷腳底毛 + 剪指甲 (+$100)'
+        ];
+
+        const STAFF_LIST = [
+            { id: 'bossA', name: '老闆 A', color: 'evt-yellow', barColor: '#F59E0B', badgeBg: 'bg-amber-400 text-white', initial: 'A' },
+            { id: 'staffB', name: '美容師 B', color: 'evt-green', barColor: '#10B981', badgeBg: 'bg-emerald-500 text-white', initial: 'B' },
+            { id: 'staffC', name: '美容師 C', color: 'evt-blue', barColor: '#3B82F6', badgeBg: 'bg-sky-500 text-white', initial: 'C' }
+        ];
+
+        const DEFAULT_STATE = {
+            shopName: 'Agosto Pet Grooming',
+            staffPin: '1234',
+            bossPin: '8888',
+            events: [
+                { id: 'ev1', date: '2026-12-08', time: '11:00', duration: 120, staff: 'bossA', ownerName: '陳小姐', phone: '91234567', petName: '芝麻 (Winnie)', breed: '西施犬', weight: '6.5kg', serviceCat: 'dog', serviceName: '沖涼剪毛 - 半手剪 (6mm)', basePrice: 530, addons: ['護膚按摩舒壓 SPA (+$120)'], detangleFee: 0, transportFee: 0, discountRate: 1, discount: 0, total: 650, paid: false, alertTag: '洗耳敏感', notes: '留眼睫毛，身體留短', isHomeVisit: false },
+                { id: 'ev2', date: '2026-12-08', time: '12:30', duration: 90, staff: 'staffB', ownerName: '李先生', phone: '98765432', petName: '布丁', breed: '貴婦犬', weight: '4.2kg', serviceCat: 'dog', serviceName: '沖涼 (短毛)', basePrice: 260, addons: ['貴賓嘴 (+$80)'], detangleFee: 0, transportFee: 0, discountRate: 1, discount: 0, total: 340, paid: true, alertTag: '', notes: '', isHomeVisit: false },
+                { id: 'ev3', date: '2026-12-09', time: '14:00', duration: 90, staff: 'bossA', ownerName: '張小姐', phone: '61112222', petName: '虎仔', breed: '英國短毛貓', weight: '5.1kg', serviceCat: 'cat', serviceName: '貓貓沖涼 - 短毛貓', basePrice: 680, addons: [], detangleFee: 0, transportFee: 0, discountRate: 1, discount: 0, total: 680, paid: true, alertTag: '怕吹風機', notes: '', isHomeVisit: false },
+                { id: 'ev4', date: '2026-12-17', time: '12:00', duration: 60, staff: 'bossA', ownerName: '林小姐', phone: '93334444', petName: 'Cooper', breed: '玩具貴婦', weight: '3.6kg', serviceCat: 'board', serviceName: '家庭式寄宿 (5晚·滿3晚95折)', basePrice: 1663, addons: [], detangleFee: 0, transportFee: 0, discountRate: 1, discount: 0, total: 1872, paid: true, alertTag: '', notes: '自備乾糧每日兩餐', isHomeVisit: false, boardCheckin: '2026-12-17', boardCheckout: '2026-12-22', boardBathChecked: true, boardBathName: '沖涼 (短毛)', boardBathOrig: 220 }
+            ],
+            pets: [
+                { id: 'pet1', name: '芝麻 (Winnie)', species: 'dog', breed: '西施犬', weight: '6.5kg', ownerName: '陳小姐', phone: '91234567', address: '九龍旺角亞皆老街 88 號', bathPrice: 320, trimPrice: 530, pkgRemain: 1, notes: '洗耳敏感，剪指甲要安撫', photo: '', healthReports: [{ id: 'hr1', timestamp: '2026-11-20 14:30', skin: '正常', skinOther: '', skinPhotos: [], ear: '發炎', earOther: '左耳微紅已提醒主人', earPhotos: [], mood: '良好', moodOther: '', moodPhotos: [], nail: '已修剪', nailOther: '', nailPhotos: [] }] },
+                { id: 'pet2', name: '布丁', species: 'dog', breed: '貴婦犬', weight: '4.2kg', ownerName: '李先生', phone: '98765432', address: '九龍太子道西 120 號', bathPrice: 260, trimPrice: 530, pkgRemain: 5, notes: '', photo: '', healthReports: [] },
+                { id: 'pet3', name: '虎仔', species: 'cat', breed: '英國短毛貓', weight: '5.1kg', ownerName: '張小姐', phone: '61112222', address: '九龍何文田自由道 12 號', bathPrice: 680, trimPrice: 680, pkgRemain: 0, notes: '怕吹風機', photo: '', healthReports: [] }
+            ],
+            packages: [
+                { id: 'pkg1', date: '2026-11-01', petName: '芝麻 (Winnie)', ownerName: '陳小姐', plan: '買 5 送 1 (共6堂)', added: 6, amount: 2650 },
+                { id: 'pkg2', date: '2026-12-01', petName: '布丁', ownerName: '李先生', plan: '沖涼 5 堂套票', added: 5, amount: 1600 }
+            ],
+            schedules: {},
+            staffHourlyRates: { bossA: 0, staffB: 75, staffC: 70 },
+            products: [
+                { id: 'pr1', name: '天然低敏潔毛液 500ml', price: 180, stock: 12 },
+                { id: 'pr2', name: '凍乾雞肉粒零食', price: 68, stock: 24 },
+                { id: 'pr3', name: '耳道清潔護理液', price: 120, stock: 8 }
+            ],
+            retailSales: [],
+            expenses: [
+                { id: 'ex1', date: '2026-12-05', title: '美容耗材與洗毛精補貨', amount: 850 }
+            ]
+        };
+
+        let state = loadState();
+        let isBossMode = false;
+        let currentTab = 'calendar';
+        let selectedDateStr = getTodayStr();
+        let selectedStaffFilter = 'all';
+        let schedMonthCursor = getTodayStr().slice(0, 7);
+        let schedSelectedDate = getTodayStr();
+        let finMonthCursor = getTodayStr().slice(0, 7);
+
+        let viewingDetailEventId = null;
+        let currentServiceCat = 'dog';
+        let selectedDogTier = 'w2';
+        let selectedAddons = [];
+        let bkSelectedTime = '11:00';
+        let bkBoardQty = 1;
+        let bkHomeQty = 1;
+        let bkUnitPrice = 350;
+        let bkBoardGroomingTier = 'w1';
+        let selectedBladeSize = '';
+        let pmTempPhoto = '';
+        let hrTargetPetId = null;
+        let hrDraft = {};
+        let toastTimer = null;
+        let pendingDeleteProductId = null;
+        let pendingDeleteProductTimer = null;
+        let pendingDeleteReportId = null;
+        let pendingDeleteReportTimer = null;
+        let pendingDeleteExpenseId = null;
+        let pendingDeleteExpenseTimer = null;
+
+        function showToast(msg) {
+            const el = document.getElementById('toast-banner');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+                const parsed = JSON.parse(raw);
+                return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+            } catch (err) {
+                return JSON.parse(JSON.stringify(DEFAULT_STATE));
+            }
+        }
+
+        function saveState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { console.warn(err); }
+        }
+
+        function formatDisplayDate(dStr) {
+            if (!dStr) return '';
+            const d = new Date(dStr + 'T00:00:00');
+            const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            return `${d.getMonth() + 1}月${d.getDate()}日 ${weekdays[d.getDay()]}`;
+        }
+
+        function calcEndTimeStr(startTime, durationMins) {
+            if (!startTime || !startTime.includes(':')) return '';
+            const [h, m] = startTime.split(':').map(Number);
+            const total = h * 60 + m + (Number(durationMins) || 90);
+            return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+        }
+
+        function addDays(dStr, days) {
+            const d = new Date(dStr + 'T00:00:00');
+            d.setDate(d.getDate() + days);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function openPhotoLightbox(src, caption = '') {
+            if (!src) return;
+            document.getElementById('photo-lightbox-img').src = src;
+            document.getElementById('photo-lightbox-caption').textContent = caption;
+            document.getElementById('photo-lightbox-modal').classList.remove('hidden');
+        }
+        function closePhotoLightbox() { document.getElementById('photo-lightbox-modal').classList.add('hidden'); }
+
+        function handleLogin() {
+            const pin = document.getElementById('login-pin').value.trim();
+            if (pin === state.bossPin) { isBossMode = true; enterApp(); }
+            else if (pin === state.staffPin) { isBossMode = false; enterApp(); }
+            else { showToast('❌ 密碼不正確，請重新輸入'); }
+        }
+        function enterApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            document.getElementById('header-shop-name').textContent = state.shopName;
+            updateRoleUI();
+            renderAll();
+        }
+        function logoutSystem() {
+            document.getElementById('settings-modal').classList.add('hidden');
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('login-pin').value = '';
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+        function toggleBossMode() {
+            if (isBossMode) {
+                isBossMode = false;
+                updateRoleUI();
+                if (currentTab === 'finance' || currentTab === 'homevisit') switchTab('calendar');
+                renderAll();
+                showToast('已切換回員工模式');
+            } else {
+                document.getElementById('boss-pin-input').value = '';
+                document.getElementById('boss-login-modal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('boss-pin-input').focus(), 80);
+            }
+        }
+        function closeBossLoginModal() { document.getElementById('boss-login-modal').classList.add('hidden'); }
+        function confirmBossLogin() {
+            if (document.getElementById('boss-pin-input').value.trim() === state.bossPin) {
+                isBossMode = true; closeBossLoginModal(); updateRoleUI(); renderAll(); showToast('👑 已進入老闆模式');
+            } else { showToast('❌ 密碼不正確，請重新輸入'); }
+        }
+        function openBossFinanceNav() { if (!isBossMode) { toggleBossMode(); return; } switchTab('finance'); }
+        function openBossHomevisitNav() { if (!isBossMode) { toggleBossMode(); return; } switchTab('homevisit'); }
+
+        function updateRoleUI() {
+            const badge = document.getElementById('role-badge');
+            badge.textContent = isBossMode ? '👑 老闆模式' : '員工模式';
+            badge.className = isBossMode ? 'px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-300 text-amber-950 shrink-0' : 'px-2 py-0.5 rounded-full text-[10px] font-black bg-white/20 shrink-0';
+            document.getElementById('btn-boss-toggle').textContent = isBossMode ? '退出老闆' : '👑 老闆登入';
+            document.getElementById('boss-quick-bar').classList.toggle('hidden', !isBossMode);
+            document.getElementById('desk-tab-finance').classList.toggle('hidden', !isBossMode);
+            document.getElementById('desk-tab-homevisit').classList.toggle('hidden', !isBossMode);
+            document.getElementById('mob-tab-homevisit').classList.toggle('hidden', !isBossMode);
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            ['calendar', 'pets', 'schedule', 'retail', 'finance', 'homevisit'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                if (b.dataset.tab === 'finance' || b.dataset.tab === 'homevisit') return;
+                b.className = b.dataset.tab === tab ? 'nav-btn px-3.5 py-1.5 rounded-full bg-white text-[#E83E61]' : 'nav-btn px-3.5 py-1.5 rounded-full bg-white/15 text-white';
+            });
+            document.querySelectorAll('.mob-nav-btn').forEach(b => {
+                const active = b.dataset.tab === tab;
+                b.classList.toggle('text-[#E83E61]', active);
+                b.classList.toggle('font-black', active);
+                b.classList.toggle('text-gray-400', !active);
+            });
+            const qFin = document.getElementById('quick-btn-finance');
+            const qHv = document.getElementById('quick-btn-homevisit');
+            if (qFin && qHv) {
+                qFin.className = tab === 'finance' ? 'px-3 py-1 rounded-full bg-white text-[#E83E61] shadow-sm ring-2 ring-amber-300' : 'px-3 py-1 rounded-full bg-amber-300 text-amber-950 shadow-xs';
+                qHv.className = tab === 'homevisit' ? 'px-3 py-1 rounded-full bg-white text-purple-900 shadow-sm ring-2 ring-purple-300' : 'px-3 py-1 rounded-full bg-purple-200 text-purple-950 shadow-xs';
+            }
+            document.getElementById('fab-add-booking').classList.toggle('hidden', tab !== 'calendar');
+            renderAll();
+        }
+
+        function renderAll() {
+            renderCalendarView();
+            if (currentTab === 'pets') renderPetsView();
+            if (currentTab === 'schedule') renderScheduleView();
+            if (currentTab === 'retail') renderRetailView();
+            if (currentTab === 'finance') renderFinanceView();
+            if (currentTab === 'homevisit') renderHomeVisitView();
+        }
+
+        function shiftCalendarMonth(delta) {
+            const d = new Date(selectedDateStr + 'T00:00:00');
+            d.setDate(1); d.setMonth(d.getMonth() + delta);
+            selectedDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+            renderCalendarView();
+        }
+        function goToday() { selectedDateStr = getTodayStr(); renderCalendarView(); openDayAgendaSheet(selectedDateStr); }
+
+        function isEventOnDate(ev, dateStr) {
+            if (ev.boardCheckin && ev.boardCheckout && ev.boardCheckout > ev.boardCheckin) return dateStr >= ev.boardCheckin && dateStr < ev.boardCheckout;
+            return ev.date === dateStr;
+        }
+        function getBoardingBathDate(ev) { return ev.boardCheckout || ev.date; }
+
+        function getEventsForDate(dateStr) {
+            const results = [];
+            state.events.forEach(ev => {
+                if (selectedStaffFilter !== 'all' && ev.staff !== selectedStaffFilter) return;
+                const isPureBoarding = ev.serviceCat === 'board' && ev.serviceName.includes('寄宿');
+                if (isEventOnDate(ev, dateStr) || (isPureBoarding && ev.boardBathChecked && getBoardingBathDate(ev) === dateStr)) results.push(ev);
+            });
+            return results;
+        }
+
+        function renderCalendarView() {
+            const dObj = new Date(selectedDateStr + 'T00:00:00');
+            document.getElementById('cal-current-label').textContent = `${dObj.getFullYear()}年${dObj.getMonth() + 1}月`;
+            document.getElementById('staff-filter-pills').innerHTML = [
+                `<button type="button" onclick="selectedStaffFilter='all';renderCalendarView()" class="px-3 py-1 rounded-full ${selectedStaffFilter === 'all' ? 'bg-[#231F20] text-white' : 'bg-gray-100 text-gray-600'}">全部人員</button>`,
+                ...STAFF_LIST.map(s => `<button type="button" onclick="selectedStaffFilter='${s.id}';renderCalendarView()" class="px-3 py-1 rounded-full ${selectedStaffFilter === s.id ? 'bg-[#E83E61] text-white' : 'bg-gray-100 text-gray-600'}">${s.name}</button>`)
+            ].join('');
+
+            const dayList = getEventsForDate(selectedDateStr);
+            const daySum = dayList.reduce((acc, ev) => {
+                const isPureBoarding = ev.serviceCat === 'board' && ev.serviceName.includes('寄宿');
+                if (isPureBoarding) {
+                    const bath95 = (ev.boardBathChecked && getBoardingBathDate(ev) === selectedDateStr) ? Math.round((Number(ev.boardBathOrig) || 0) * 0.95) : 0;
+                    const stayFee = (ev.boardCheckin === selectedDateStr) ? Math.max(0, (Number(ev.total) || 0) - (ev.boardBathChecked ? Math.round((Number(ev.boardBathOrig) || 0) * 0.95) : 0)) : 0;
+                    return acc + bath95 + stayFee;
+                }
+                return acc + (Number(ev.total) || 0);
+            }, 0);
+            document.getElementById('cal-day-summary-pill').textContent = `選日 $${daySum.toLocaleString()} · ${dayList.length}項`;
+            renderMonthView();
+        }
+
+        function renderMonthView() {
+            const dObj = new Date(selectedDateStr + 'T00:00:00');
+            const year = dObj.getFullYear(), month = dObj.getMonth();
+            const startWeekday = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
+            let html = '';
+
+            for (let cellIdx = 0; cellIdx < totalCells; cellIdx++) {
+                const day = cellIdx - startWeekday + 1;
+                const colOfWeek = cellIdx % 7;
+                if (day < 1 || day > daysInMonth) { html += `<div class="min-h-[114px] border-b border-gray-100 bg-gray-50/40"></div>`; continue; }
+                const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayAll = getEventsForDate(dStr);
+                const isSel = dStr === selectedDateStr;
+                const sortedBars = dayAll.slice().sort((a, b) => {
+                    const aBoard = (a.serviceCat === 'board' && a.serviceName.includes('寄宿')) ? 0 : 1;
+                    const bBoard = (b.serviceCat === 'board' && b.serviceName.includes('寄宿')) ? 0 : 1;
+                    return aBoard !== bBoard ? aBoard - bBoard : a.time.localeCompare(b.time);
+                });
+
+                const barsHtml = sortedBars.slice(0, 5).map(ev => {
+                    const isPureBoarding = ev.serviceCat === 'board' && ev.serviceName.includes('寄宿');
+                    const isStayDay = isPureBoarding && isEventOnDate(ev, dStr);
+                    const isBathCheckout = isPureBoarding && ev.boardBathChecked && getBoardingBathDate(ev) === dStr;
+                    const cleanPetName = ((ev.petName || '').replace(/\s*\([^)]*\)/g, '').trim()) || ev.petName;
+
+                    if (isStayDay) {
+                        const hasPrev = colOfWeek > 0 && day > 1 && isEventOnDate(ev, addDays(dStr, -1));
+                        const hasNext = colOfWeek < 6 && day < daysInMonth && isEventOnDate(ev, addDays(dStr, 1));
+                        let spanStartCol = colOfWeek, spanEndCol = colOfWeek;
+                        while (spanStartCol > 0 && (day - (colOfWeek - spanStartCol) - 1) >= 1 && isEventOnDate(ev, addDays(dStr, -(colOfWeek - spanStartCol + 1)))) spanStartCol--;
+                        while (spanEndCol < 6 && (day + (spanEndCol - colOfWeek) + 1) <= daysInMonth && isEventOnDate(ev, addDays(dStr, (spanEndCol - colOfWeek + 1)))) spanEndCol++;
+                        const showLabelHere = colOfWeek === Math.floor((spanStartCol + spanEndCol) / 2);
+                        let roundCls = hasPrev && hasNext ? 'rounded-none' : (!hasPrev && hasNext ? 'rounded-l-[4px] rounded-r-none ml-[1px]' : (hasPrev && !hasNext ? 'rounded-r-[4px] rounded-l-none mr-[1px]' : 'rounded-[4px] mx-[1px]'));
+                        return `<div class="w-full h-[17px] flex items-center justify-center bg-[#32B5C2] text-white text-[10px] font-bold leading-none whitespace-nowrap overflow-visible z-10 ${roundCls}">${showLabelHere ? cleanPetName + ' 留宿' : '&nbsp;'}</div>`;
+                    }
+                    let barLabel = '', barStyle = '';
+                    if (isBathCheckout) { barLabel = `${cleanPetName}${ev.boardBathName || '沖涼'}`; barStyle = 'bg-[#DDF5E8] text-[#177A4D]'; }
+                    else if (ev.serviceCat === 'board') { barLabel = `${cleanPetName}日托`; barStyle = 'bg-[#FEF0C7] text-[#93370D]'; }
+                    else if (ev.serviceCat === 'cat') { barLabel = `${cleanPetName}貓沖涼`; barStyle = 'bg-[#E0F2FE] text-[#0369A1]'; }
+                    else if (ev.isHomeVisit) { barLabel = `${cleanPetName}外勤`; barStyle = 'bg-[#F3E8FF] text-[#6B21A8]'; }
+                    else { barLabel = `${cleanPetName}${ev.serviceName.includes('剪') ? '剪毛' : '沖涼'}`; barStyle = 'bg-[#DDF5E8] text-[#177A4D]'; }
+                    return `<div class="mx-[1px] h-[17px] flex items-center justify-center px-0.5 rounded-[4px] text-[10px] font-bold leading-none truncate ${barStyle}">${barLabel}</div>`;
+                }).join('');
+
+                const dayNumColor = isSel ? 'bg-[#231F20] text-white' : (colOfWeek === 0 ? 'text-red-400' : (colOfWeek === 6 ? 'text-sky-500' : 'text-gray-800'));
+                const cnyRule = getCnyRuleForDate(dStr);
+                const cnyBadge = isCnyHoliday(dStr)
+                    ? `<span class="text-[8px] px-1 rounded bg-gray-200 text-gray-600 font-black leading-tight">休</span>`
+                    : (cnyRule ? `<span class="text-[8px] px-1 rounded bg-red-100 text-red-600 font-black leading-tight">+${cnyRule.pct}%</span>` : '');
+                html += `<button type="button" onclick="selectMonthDate('${dStr}')" class="min-h-[114px] py-1.5 px-0 flex flex-col items-center justify-start gap-1 border-b border-gray-100 transition overflow-visible ${isSel ? 'bg-gray-100/80' : 'bg-white hover:bg-gray-50/70'}">
+                    <div class="w-full px-1 flex items-center justify-between gap-0.5"><span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black ${dayNumColor}">${day}</span>${cnyBadge}</div>
+                    <div class="w-full flex flex-col gap-[2px]">${barsHtml}${sortedBars.length > 5 ? `<div class="text-[8.5px] font-bold text-gray-400 leading-none text-center">+${sortedBars.length - 5}</div>` : ''}</div>
+                </button>`;
+            }
+            document.getElementById('month-grid-cells').innerHTML = html;
+        }
+
+        function selectMonthDate(dStr) { selectedDateStr = dStr; renderCalendarView(); openDayAgendaSheet(dStr); }
+
+        function openDayAgendaSheet(dateStr) {
+            const list = getEventsForDate(dateStr).sort((a, b) => {
+                const aBoard = (a.serviceCat === 'board' && a.serviceName.includes('寄宿')) ? 0 : 1;
+                const bBoard = (b.serviceCat === 'board' && b.serviceName.includes('寄宿')) ? 0 : 1;
+                return aBoard !== bBoard ? aBoard - bBoard : a.time.localeCompare(b.time);
+            });
+            document.getElementById('day-sheet-title').textContent = formatDisplayDate(dateStr);
+            document.getElementById('day-sheet-subtitle').textContent = `共 ${list.length} 項預約 · 點選項目檢視詳細大卡片`;
+            const container = document.getElementById('day-sheet-list');
+            if (list.length === 0) { container.innerHTML = `<div class="py-12 text-center text-sm text-gray-400 font-bold">當日尚無住宿或美容預約</div>`; }
+            else {
+                let rowsHtml = '';
+                list.forEach(ev => {
+                    const staffObj = STAFF_LIST.find(s => s.id === ev.staff) || STAFF_LIST[0];
+                    const petProfile = state.pets.find(p => p.name === ev.petName || p.phone === ev.phone);
+                    const avatarHtml = (petProfile && petProfile.photo) ? `<img src="${petProfile.photo}" class="w-8 h-8 rounded-full object-cover border border-gray-200 shrink-0">` : `<div class="w-8 h-8 rounded-full ${staffObj.badgeBg} flex items-center justify-center text-xs font-black shrink-0">${staffObj.initial}</div>`;
+                    const isPureBoarding = ev.serviceCat === 'board' && ev.serviceName.includes('寄宿');
+                    const cleanPet = ((ev.petName || '').replace(/\s*\([^)]*\)/g, '').trim()) || ev.petName;
+                    if (isPureBoarding && isEventOnDate(ev, dateStr)) {
+                        rowsHtml += `<button type="button" onclick="openBookingDetailModal('${ev.id}', 'stay')" class="w-full py-3.5 flex items-center justify-between gap-3 text-left hover:bg-gray-50 transition"><div class="flex items-center gap-3 min-w-0"><div class="w-11 text-right text-xs font-bold text-gray-700 shrink-0">全天</div><div class="w-1 h-9 rounded-full bg-[#32B5C2] shrink-0"></div><div class="min-w-0"><div class="text-base font-black text-[#231F20] truncate">${cleanPet} 留宿</div><div class="text-xs text-gray-400 truncate">${ev.ownerName} · ${ev.boardCheckin} → ${ev.boardCheckout}</div></div></div>${avatarHtml}</button>`;
+                    }
+                    if (isPureBoarding && ev.boardBathChecked && getBoardingBathDate(ev) === dateStr) {
+                        rowsHtml += `<button type="button" onclick="openBookingDetailModal('${ev.id}', 'bath')" class="w-full py-3.5 flex items-center justify-between gap-3 text-left hover:bg-gray-50 transition"><div class="flex items-center gap-3 min-w-0"><div class="w-11 text-right shrink-0 leading-tight"><div class="text-xs font-black text-gray-800">${ev.time}</div><div class="text-[11px] font-bold text-gray-400 mt-0.5">${calcEndTimeStr(ev.time, ev.duration || 90)}</div></div><div class="w-1 h-9 rounded-full bg-emerald-500 shrink-0"></div><div class="min-w-0"><div class="text-base font-black text-[#231F20] truncate">${cleanPet} ${ev.boardBathName || '沖涼'} <span class="text-xs font-bold text-emerald-600">(95折)</span></div><div class="text-xs text-gray-400 truncate">${ev.ownerName} · 寄宿完結前美容</div></div></div>${avatarHtml}</button>`;
+                    }
+                    if (!isPureBoarding) {
+                        rowsHtml += `<button type="button" onclick="openBookingDetailModal('${ev.id}', 'normal')" class="w-full py-3.5 flex items-center justify-between gap-3 text-left hover:bg-gray-50 transition"><div class="flex items-center gap-3 min-w-0"><div class="w-11 text-right shrink-0 leading-tight"><div class="text-xs font-black text-gray-800">${ev.time}</div><div class="text-[11px] font-bold text-gray-400 mt-0.5">${calcEndTimeStr(ev.time, ev.duration || 90)}</div></div><div class="w-1 h-9 rounded-full shrink-0" style="background:${staffObj.barColor}"></div><div class="min-w-0"><div class="text-base font-black text-[#231F20] truncate">${cleanPet} ${ev.serviceName.replace('沖涼剪毛 - ', '').replace('貓貓沖涼 - ', '')}</div><div class="text-xs text-gray-400 truncate">${ev.ownerName} · $${Number(ev.total).toLocaleString()} ${ev.paid ? '已付' : '未付'}</div></div></div>${avatarHtml}</button>`;
+                    }
+                });
+                container.innerHTML = rowsHtml;
+            }
+            document.getElementById('day-agenda-sheet').classList.remove('hidden');
+        }
+        function closeDayAgendaSheet() { document.getElementById('day-agenda-sheet').classList.add('hidden'); }
+
+        function openBookingDetailModal(id, focusMode = 'normal') {
+            const ev = state.events.find(e => e.id === id);
+            if (!ev) return;
+            viewingDetailEventId = id;
+            const staffObj = STAFF_LIST.find(s => s.id === ev.staff) || STAFF_LIST[0];
+            const isPureBoarding = ev.serviceCat === 'board' && ev.serviceName.includes('寄宿');
+            const bath95 = ev.boardBathChecked ? Math.round((Number(ev.boardBathOrig) || 0) * 0.95) : 0;
+            const stayNet = Math.max(0, (Number(ev.total) || 0) - bath95);
+            const cardClass = isPureBoarding && focusMode !== 'bath' ? 'evt-blue' : (ev.isHomeVisit ? 'evt-purple' : staffObj.color);
+
+            document.getElementById('detail-date-time').textContent = `${formatDisplayDate(ev.date)} · ${ev.time}`;
+            document.getElementById('booking-detail-body').innerHTML = `
+                <div class="p-4 rounded-3xl shadow-xs space-y-1.5 ${cardClass}">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="text-lg font-black leading-snug">${ev.petName} <span class="text-sm font-bold opacity-80">· ${ev.ownerName}</span></div>
+                        <span class="px-3.5 py-1 rounded-full text-xs font-black shrink-0 ${ev.paid ? 'bg-emerald-600 text-white' : 'bg-white text-[#E83E61]'}">$${Number(ev.total).toLocaleString()} ${ev.paid ? '已付' : '未付'}</span>
+                    </div>
+                    <div class="text-sm font-bold opacity-85">${ev.time} · ${ev.breed || '毛孩'} ${ev.weight ? '· ' + ev.weight : ''} · ${staffObj.name}</div>
+                    <div class="text-base font-black pt-1">${ev.serviceName}</div>
+                    ${(ev.addons || []).map(a => `<div class="text-sm font-bold opacity-90">+ ${a}</div>`).join('')}
+                    ${Number(ev.detangleFee) > 0 ? `<div class="text-sm font-bold opacity-90">+ 解結加時 (+$${ev.detangleFee})</div>` : ''}
+                    ${Number(ev.transportFee) > 0 ? `<div class="text-sm font-bold opacity-90">+ 來回接送 (+$${ev.transportFee})</div>` : ''}
+                    ${(ev.discountRate && Number(ev.discountRate) < 1) ? `<div class="text-xs font-black text-emerald-700">🏷️ 已享 ${Math.round(Number(ev.discountRate) * 100)} 折（省 $${Number(ev.discount || 0)}）</div>` : ''}
+                    ${(ev.discountRate && Number(ev.discountRate) > 1) ? `<div class="text-xs font-black text-[#E83E61]">🧧 已含新年加價 +${Math.round((Number(ev.discountRate) - 1) * 100)}%（優惠暫停·禁用套票）</div>` : ''}
+                    ${ev.alertTag ? `<div class="pt-1.5"><span class="inline-block px-3.5 py-1 rounded-full bg-[#E83E61] text-white text-xs font-black">⚠️ ${ev.alertTag}</span></div>` : ''}
+                </div>
+                <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1.5 text-xs">
+                    <div class="font-bold text-gray-700">📞 聯絡電話：${ev.phone} · 預計時長 ${ev.duration || 90} 分鐘</div>
+                    ${ev.boardCheckin ? `<div class="font-bold text-cyan-800">🏡 入住區間：${ev.boardCheckin} → ${ev.boardCheckout}（專屬護理 $${stayNet}）</div>` : ''}
+                    ${ev.boardBathChecked ? `<div class="font-black text-[#E83E61]">🛁 寄宿完結前加購（${getBoardingBathDate(ev)}）：${ev.boardBathName}（原價 $${ev.boardBathOrig} → 95折 $${bath95} · 公司帳）</div>` : ''}
+                    ${ev.notes ? `<div class="text-gray-600 pt-1">📝 備註／地址：${ev.notes}</div>` : ''}
+                </div>`;
+
+            const payBtn = document.getElementById('detail-toggle-paid-btn');
+            payBtn.textContent = ev.paid ? '標記為未付' : '✓ 確認已收款';
+            payBtn.className = ev.paid ? 'px-4 py-2 rounded-2xl bg-gray-200 text-gray-700 font-black text-xs' : 'px-4 py-2 rounded-2xl bg-[#E83E61] text-white font-black text-xs';
+            document.getElementById('booking-detail-modal').classList.remove('hidden');
+        }
+        function closeBookingDetailModal() { document.getElementById('booking-detail-modal').classList.add('hidden'); }
+        function enterEditFromDetail() { const id = viewingDetailEventId; closeBookingDetailModal(); closeDayAgendaSheet(); openBookingModal(null, null, id); }
+        function togglePaidFromDetail() {
+            const ev = state.events.find(e => e.id === viewingDetailEventId);
+            if (!ev) return;
+            ev.paid = !ev.paid; saveState(); openBookingDetailModal(ev.id);
+            if (!document.getElementById('day-agenda-sheet').classList.contains('hidden')) openDayAgendaSheet(selectedDateStr);
+            renderAll();
+        }
+        function whatsappFromDetail() {
+            const ev = state.events.find(e => e.id === viewingDetailEventId);
+            if (!ev) return;
+            window.open(`https://wa.me/852${String(ev.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(`您好 ${ev.ownerName}，提醒您 ${ev.petName} 於 ${ev.date} ${ev.time} 在 ${state.shopName} 的「${ev.serviceName}」預約，期待為毛孩服務！🐾`)}`, '_blank');
+        }
+        function copyBookingSummaryFromDetail() {
+            const ev = state.events.find(e => e.id === viewingDetailEventId);
+            if (!ev) return;
+            const addonsTxt = (ev.addons || []).length > 0 ? `\n附加項目：${ev.addons.join('、')}` : '';
+            const extraTxt = (Number(ev.detangleFee) > 0 ? `\n解結加時：+$${ev.detangleFee}` : '') + (Number(ev.transportFee) > 0 ? `\n來回接送：+$${ev.transportFee}` : '');
+            const rateTxt = (ev.discountRate && Number(ev.discountRate) > 1)
+                ? `\n新年加價：+${Math.round((Number(ev.discountRate) - 1) * 100)}%`
+                : ((ev.discountRate && Number(ev.discountRate) < 1) ? `\n折扣優惠：${Math.round(Number(ev.discountRate) * 100)}折` : '');
+            const text = `【${state.shopName} 預約明細】\n日期時間：${ev.date} ${ev.time}\n毛孩：${ev.petName}（${ev.ownerName}）\n服務項目：${ev.serviceName}${addonsTxt}${extraTxt}${rateTxt}\n應收總金額：$${Number(ev.total).toLocaleString()}（${ev.paid ? '已付款' : '未付款'}）`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast('📋 已複製預約明細，可直接貼上 WhatsApp')).catch(() => showToast('❌ 複製失敗，請手動選取'));
+            } else {
+                const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); showToast('📋 已複製預約明細，可直接貼上 WhatsApp'); } catch { showToast('❌ 複製失敗'); }
+                document.body.removeChild(ta);
+            }
+        }
+
+        function openBookingModal(dateStr = null, defaultCat = null, editId = null) {
+            document.getElementById('bk-staff').innerHTML = STAFF_LIST.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+            document.getElementById('bk-live-matches').classList.add('hidden');
+            document.getElementById('bk-pkg-banner').classList.add('hidden');
+            document.getElementById('bk-use-pkg').checked = false;
+            bkHomeQty = 1;
+            bkBoardQty = 1;
+            document.getElementById('bk-home-qty-label').textContent = '1';
+            document.getElementById('bk-board-qty-label').textContent = '1';
+
+            if (editId) {
+                const ev = state.events.find(e => e.id === editId);
+                if (!ev) return;
+                document.getElementById('bk-modal-title').textContent = '編輯預約登記';
+                document.getElementById('bk-delete-btn').classList.remove('hidden');
+                document.getElementById('bk-id').value = ev.id;
+                document.getElementById('bk-owner-name').value = ev.ownerName || '';
+                document.getElementById('bk-phone').value = ev.phone || '';
+                document.getElementById('bk-pet-name').value = ev.petName || '';
+                document.getElementById('bk-breed').value = ev.breed || '';
+                document.getElementById('bk-weight').value = ev.weight || '';
+                document.getElementById('bk-date').value = ev.date || getTodayStr();
+                document.getElementById('bk-time').value = ev.time || '11:00';
+                bkSelectedTime = ev.time || '11:00';
+                document.getElementById('bk-duration').value = String(ev.duration || 90);
+                document.getElementById('bk-staff').value = ev.staff || 'bossA';
+                document.getElementById('bk-detangle-fee').value = ev.detangleFee || 0;
+                document.getElementById('bk-transport-fee').value = ev.transportFee || 0;
+                document.getElementById('bk-discount-rate').value = String(ev.discountRate || 1);
+                document.getElementById('bk-paid').value = ev.paid ? 'true' : 'false';
+                document.getElementById('bk-alert-tag').value = ev.alertTag || '';
+                document.getElementById('bk-notes').value = ev.notes || '';
+                document.getElementById('bk-is-homevisit').checked = !!ev.isHomeVisit;
+                const homeQtyMatch = (ev.serviceName || '').match(/\((\d+)次\)/);
+                bkHomeQty = homeQtyMatch ? Math.max(1, Number(homeQtyMatch[1])) : 1;
+                document.getElementById('bk-home-qty-label').textContent = String(bkHomeQty);
+                selectedAddons = [...(ev.addons || [])];
+                const bladeMatch = (ev.serviceName || '').match(/\((3mm|6mm|9mm)\)/);
+                selectedBladeSize = bladeMatch ? bladeMatch[1] : '';
+                setServiceCat(ev.serviceCat || 'dog', true);
+                document.getElementById('bk-service-name').value = ev.serviceName || '';
+                document.getElementById('bk-base-price').value = ev.basePrice || 0;
+                if (selectedBladeSize && ((ev.serviceName || '').includes('全剷') || (ev.serviceName || '').includes('半手剪'))) {
+                    document.getElementById('blade-size-box').classList.remove('hidden');
+                    updateBladeButtons();
+                }
+                if (ev.serviceCat === 'board') {
+                    document.getElementById('bk-board-checkin').value = ev.boardCheckin || ev.date || getTodayStr();
+                    document.getElementById('bk-board-checkout').value = ev.boardCheckout || addDays(ev.date || getTodayStr(), 1);
+                    document.getElementById('bk-board-bath-check').checked = !!ev.boardBathChecked;
+                    document.getElementById('bk-board-bath-details').classList.toggle('hidden', !ev.boardBathChecked);
+                    document.getElementById('bk-board-bath-name').value = ev.boardBathName || '沖涼';
+                    document.getElementById('bk-board-bath-orig').value = ev.boardBathOrig || 0;
+                }
+                renderAddonChips();
+                applyCnyRulesByDate(document.getElementById('bk-date').value);
+            } else {
+                const useDate = dateStr || selectedDateStr || getTodayStr();
+                document.getElementById('bk-modal-title').textContent = '新增預約登記';
+                document.getElementById('bk-delete-btn').classList.add('hidden');
+                document.getElementById('bk-id').value = '';
+                document.getElementById('bk-owner-name').value = '';
+                document.getElementById('bk-phone').value = '';
+                document.getElementById('bk-pet-name').value = '';
+                document.getElementById('bk-breed').value = '';
+                document.getElementById('bk-weight').value = '';
+                document.getElementById('bk-date').value = useDate;
+                document.getElementById('bk-time').value = '11:00';
+                bkSelectedTime = '11:00';
+                document.getElementById('bk-duration').value = '90';
+                document.getElementById('bk-staff').value = selectedStaffFilter !== 'all' ? selectedStaffFilter : 'bossA';
+                document.getElementById('bk-detangle-fee').value = '0';
+                document.getElementById('bk-transport-fee').value = '0';
+                document.getElementById('bk-discount-rate').value = '1';
+                document.getElementById('bk-paid').value = 'false';
+                document.getElementById('bk-alert-tag').value = '';
+                document.getElementById('bk-notes').value = '';
+                document.getElementById('bk-is-homevisit').checked = defaultCat === 'home';
+                document.getElementById('bk-service-name').value = '';
+                document.getElementById('bk-base-price').value = '0';
+                document.getElementById('bk-board-checkin').value = useDate;
+                document.getElementById('bk-board-checkout').value = addDays(useDate, 1);
+                document.getElementById('bk-board-bath-check').checked = false;
+                document.getElementById('bk-board-bath-details').classList.add('hidden');
+                document.getElementById('bk-board-bath-orig').value = '0';
+                selectedAddons = [];
+                selectedBladeSize = '';
+                setServiceCat(defaultCat || 'dog', false);
+                applyCnyRulesByDate(useDate);
+            }
+            document.getElementById('booking-modal').classList.remove('hidden');
+        }
+        function closeBookingModal() { document.getElementById('booking-modal').classList.add('hidden'); }
+
+        function onBookingSearchInput() {
+            const q = (document.getElementById('bk-pet-name').value || document.getElementById('bk-owner-name').value || document.getElementById('bk-phone').value || '').trim().toLowerCase();
+            const box = document.getElementById('bk-live-matches');
+            if (q.length < 1) { box.classList.add('hidden'); return; }
+            const matches = state.pets.filter(p => p.name.toLowerCase().includes(q) || p.ownerName.toLowerCase().includes(q) || p.phone.includes(q));
+            if (matches.length === 0) { box.classList.add('hidden'); return; }
+            box.innerHTML = matches.slice(0, 3).map(p => `<button type="button" onclick="applyPetToBooking('${p.id}')" class="w-full p-2 rounded-xl bg-white border border-pink-200 text-left text-xs flex items-center justify-between hover:bg-pink-50"><span><b>${p.name}</b> · ${p.ownerName} (${p.phone})</span><span class="font-black text-[#E83E61]">🎟️ ${p.pkgRemain || 0}堂</span></button>`).join('');
+            box.classList.remove('hidden');
+        }
+        function applyPetToBooking(petId) {
+            const p = state.pets.find(x => x.id === petId);
+            if (!p) return;
+            document.getElementById('bk-owner-name').value = p.ownerName || '';
+            document.getElementById('bk-phone').value = p.phone || '';
+            document.getElementById('bk-pet-name').value = p.name || '';
+            document.getElementById('bk-breed').value = p.breed || '';
+            document.getElementById('bk-weight').value = p.weight || '';
+            if (p.notes && !document.getElementById('bk-alert-tag').value) document.getElementById('bk-alert-tag').value = p.notes;
+            if (p.address && !document.getElementById('bk-notes').value) document.getElementById('bk-notes').value = `地址：${p.address}`;
+            document.getElementById('bk-live-matches').classList.add('hidden');
+            const banner = document.getElementById('bk-pkg-banner');
+            if ((p.pkgRemain || 0) > 0) {
+                document.getElementById('bk-pkg-remain').textContent = p.pkgRemain;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+            applyCnyRulesByDate(document.getElementById('bk-date').value);
+        }
+
+        function setServiceCat(cat, keepExistingValues = false) {
+            currentServiceCat = cat;
+            ['dog', 'cat', 'board', 'home', 'single'].forEach(c => {
+                document.getElementById(`scat-${c}`).className = c === cat ? 'px-3 py-1.5 rounded-full bg-[#E83E61] text-white shrink-0' : 'px-3 py-1.5 rounded-full bg-gray-100 text-gray-600 shrink-0';
+            });
+            const area = document.getElementById('service-picker-area');
+            document.getElementById('board-options-box').classList.toggle('hidden', cat !== 'board');
+            document.getElementById('home-qty-box').classList.toggle('hidden', cat !== 'home');
+            if (cat !== 'dog') {
+                document.getElementById('blade-size-box').classList.add('hidden');
+            }
+            if (cat === 'dog') {
+                const tier = DOG_WEIGHT_TIERS.find(t => t.id === selectedDogTier) || DOG_WEIGHT_TIERS[1];
+                area.innerHTML = `<div class="flex flex-wrap gap-1 text-[11px] font-black">${DOG_WEIGHT_TIERS.map(t => `<button type="button" onclick="selectedDogTier='${t.id}';setServiceCat('dog')" class="px-2.5 py-1 rounded-full ${t.id === selectedDogTier ? 'bg-amber-500 text-white' : 'bg-white border border-gray-200 text-gray-600'}">${t.label}</button>`).join('')}</div>
+                <div class="grid grid-cols-2 gap-1.5 text-xs font-black">
+                    <button type="button" onclick="pickMainService('沖涼 (短毛)', ${tier.bathShort})" class="p-2 rounded-xl bg-white border border-gray-200 text-left">🛁 沖涼(短毛) <span class="text-[#E83E61] float-right">$${tier.bathShort}</span></button>
+                    <button type="button" onclick="pickMainService('沖涼 (長毛)', ${tier.bathLong})" class="p-2 rounded-xl bg-white border border-gray-200 text-left">🛁 沖涼(長毛) <span class="text-[#E83E61] float-right">$${tier.bathLong}</span></button>
+                    <button type="button" onclick="pickMainService('沖涼剪毛 - 全剷', ${tier.shave})" class="p-2 rounded-xl bg-white border border-gray-200 text-left">✂️ 全剷(留頭尾) <span class="text-[#E83E61] float-right">$${tier.shave}</span></button>
+                    <button type="button" onclick="pickMainService('沖涼剪毛 - 半手剪', ${tier.half})" class="p-2 rounded-xl bg-white border border-gray-200 text-left">✂️ 半手剪 <span class="text-[#E83E61] float-right">${tier.half > 0 ? '$' + tier.half : '面議'}</span></button>
+                    <button type="button" onclick="pickMainService('沖涼剪毛 - 全手剪', ${tier.full})" class="p-2 rounded-xl bg-white border border-gray-200 text-left">✂️ 全手剪造型 <span class="text-[#E83E61] float-right">${tier.full > 0 ? '$' + tier.full : '面議'}</span></button>
+                    <button type="button" onclick="pickMainService('西摩犬 - 沖涼', 800)" class="p-2 rounded-xl bg-white border border-amber-200 text-left">🐶 西摩犬沖涼 <span class="text-[#E83E61] float-right">$800</span></button>
+                </div>`;
+            } else if (cat === 'cat') {
+                area.innerHTML = `<div class="grid grid-cols-2 gap-1.5 text-xs font-black">
+                    <button type="button" onclick="pickMainService('貓貓沖涼 - 唐貓', 500)" class="p-2.5 rounded-xl bg-white border border-gray-200 text-left">🐱 唐貓沖涼 <span class="text-[#E83E61] float-right">$500</span></button>
+                    <button type="button" onclick="pickMainService('貓貓沖涼 - 捲毛貓', 620)" class="p-2.5 rounded-xl bg-white border border-gray-200 text-left">🐱 捲毛貓沖涼 <span class="text-[#E83E61] float-right">$620</span></button>
+                    <button type="button" onclick="pickMainService('貓貓沖涼 - 短毛貓', 680)" class="p-2.5 rounded-xl bg-white border border-gray-200 text-left">🐱 短毛貓沖涼 <span class="text-[#E83E61] float-right">$680</span></button>
+                    <button type="button" onclick="pickMainService('貓貓沖涼 - 長毛貓', 800)" class="p-2.5 rounded-xl bg-white border border-gray-200 text-left">🐱 長毛貓沖涼 <span class="text-[#E83E61] float-right">$800</span></button>
+                </div>`;
+            } else if (cat === 'board') {
+                area.innerHTML = `<div class="grid grid-cols-2 gap-1.5 text-xs font-black">
+                    <button type="button" onclick="selectBoardType('daycare', 150)" class="p-2.5 rounded-xl bg-white border border-amber-200 text-left">☀️ 日托服務 <span class="text-[#E83E61] float-right">$150/日</span></button>
+                    <button type="button" onclick="selectBoardType('boarding', 350)" class="p-2.5 rounded-xl bg-white border border-cyan-200 text-left">🌙 家庭式寄宿 <span class="text-[#E83E61] float-right">$350/晚</span></button>
+                </div>`;
+                if (!keepExistingValues) selectBoardType('boarding', 350);
+            } else if (cat === 'home') {
+                area.innerHTML = `<div class="text-xs font-black">
+                    <button type="button" onclick="pickMainService('基本保姆收費 (每次約30分鐘)', ${bkHomeQty * 150})" class="w-full p-2.5 rounded-xl bg-white border border-purple-200 text-left flex items-center justify-between">
+                        <span>🐱🐶 基本保姆收費 (30分鐘)</span>
+                        <span class="text-purple-700 font-black">$150/次</span>
+                    </button>
+                </div>`;
+                if (!keepExistingValues) {
+                    document.getElementById('bk-service-name').value = `基本保姆收費 (${bkHomeQty}次)`;
+                    document.getElementById('bk-base-price').value = bkHomeQty * 150;
+                    document.getElementById('bk-is-homevisit').checked = true;
+                }
+            } else if (cat === 'single') {
+                area.innerHTML = `<div class="grid grid-cols-2 gap-1.5 text-xs font-black">
+                    <button type="button" onclick="pickMainService('刷牙', 80)" class="p-2.5 rounded-xl bg-white border border-gray-200 text-left">🪥 刷牙 <span class="text-[#E83E61] float-right">$80</span></button>
+                    <button type="button" onclick="pickMainService('拔耳毛 or 洗耳', 80)" class="p-2.5 rounded-xl bg-white border border-gray-200 text-left">👂 拔耳毛 / 洗耳 <span class="text-[#E83E61] float-right">$80</span></button>
+                    <button type="button" onclick="pickMainService('剷腳底毛 + 剪指甲', 100)" class="col-span-2 p-2.5 rounded-xl bg-white border border-gray-200 text-left">🐾 剷腳底毛 + 剪指甲 <span class="text-[#E83E61] float-right">$100</span></button>
+                </div>`;
+            }
+            if (!keepExistingValues) renderAddonChips();
+        }
+
+        function adjustHomeQty(delta) {
+            bkHomeQty = Math.max(1, bkHomeQty + delta);
+            document.getElementById('bk-home-qty-label').textContent = bkHomeQty;
+            document.getElementById('bk-service-name').value = `基本保姆收費 (${bkHomeQty}次)`;
+            document.getElementById('bk-base-price').value = bkHomeQty * 150;
+            const rule = getCnyRuleForDate(document.getElementById('bk-date')?.value);
+            const discSelect = document.getElementById('bk-discount-rate');
+            const hint = document.getElementById('home-discount-hint');
+            if (rule) {
+                hint.textContent = '🚫 新年加價期間所有優惠暫停';
+            } else if (bkHomeQty >= 4) {
+                if (Number(discSelect.value) === 1) discSelect.value = '0.9';
+                hint.textContent = '🎉 已滿 4 次！自動享全單 9 折優惠';
+            } else {
+                if (discSelect.value === '0.9') discSelect.value = '1';
+                hint.textContent = '預約滿 4 次或以上自動享全單 9 折！';
+            }
+            recalcBookingTotal();
+        }
+
+        function pickMainService(name, price) {
+            document.getElementById('bk-base-price').value = price;
+            const needsBlade = name.includes('全剷') || name.includes('半手剪');
+            const box = document.getElementById('blade-size-box');
+            if (needsBlade) {
+                box.classList.remove('hidden');
+                if (!selectedBladeSize) selectedBladeSize = '6mm';
+                document.getElementById('bk-service-name').value = `${name} (${selectedBladeSize})`;
+                updateBladeButtons();
+            } else {
+                box.classList.add('hidden');
+                selectedBladeSize = '';
+                document.getElementById('bk-service-name').value = name;
+            }
+            recalcBookingTotal();
+        }
+        function selectBladeSize(size) {
+            selectedBladeSize = size;
+            updateBladeButtons();
+            const nameInput = document.getElementById('bk-service-name');
+            const baseName = (nameInput.value || '').replace(/\s*\((?:3mm|6mm|9mm)\)\s*$/, '').trim();
+            if (baseName) {
+                nameInput.value = `${baseName} (${size})`;
+            }
+        }
+        function updateBladeButtons() {
+            ['3mm', '6mm', '9mm'].forEach(sz => {
+                const btn = document.getElementById(`blade-${sz}`);
+                if (!btn) return;
+                btn.className = sz === selectedBladeSize
+                    ? 'px-3 py-1 rounded-full bg-amber-500 text-white border border-amber-500 shadow-xs'
+                    : 'px-3 py-1 rounded-full bg-white border border-amber-300 text-amber-900';
+            });
+        }
+        function selectBoardType(mode, unitPrice) {
+            bkUnitPrice = unitPrice;
+            const isDaycare = mode === 'daycare';
+            document.getElementById('bk-daycare-days-row').classList.toggle('hidden', !isDaycare);
+            if (isDaycare) {
+                document.getElementById('bk-service-name').value = `日托服務 (${bkBoardQty}日)`;
+                document.getElementById('bk-base-price').value = bkBoardQty * 150;
+                document.getElementById('bk-board-nights-summary').textContent = `☀️ 日托服務 · 共 ${bkBoardQty} 日（入公司帳）`;
+                recalcBookingTotal();
+            } else { syncBoardDateRange(); }
+        }
+        function adjustBoardQty(delta) { bkBoardQty = Math.max(1, bkBoardQty + delta); document.getElementById('bk-board-qty-label').textContent = bkBoardQty; selectBoardType('daycare', 150); }
+        function syncBoardDateRange() {
+            const ci = document.getElementById('bk-board-checkin').value, co = document.getElementById('bk-board-checkout').value;
+            if (!ci || !co) return;
+            document.getElementById('bk-date').value = ci;
+            const nights = Math.max(1, Math.round((new Date(co + 'T00:00:00') - new Date(ci + 'T00:00:00')) / 86400000));
+            const isCny = !!getCnyRuleForDate(ci);
+            const finalFee = (!isCny && nights >= 3) ? Math.round(nights * 350 * 0.95) : nights * 350;
+            document.getElementById('bk-service-name').value = `家庭式寄宿 (${nights}晚${(!isCny && nights >= 3) ? '·滿3晚95折' : ''})`;
+            document.getElementById('bk-base-price').value = finalFee;
+            document.getElementById('bk-board-nights-summary').textContent = `🏡 ${ci} → ${co} · 共 ${nights} 晚（$${finalFee} · 專屬護理帳${isCny ? ' · 新年原價無95折' : ''}）`;
+            applyCnyRulesByDate(ci);
+        }
+        function toggleBoardBathOptions() {
+            const checked = document.getElementById('bk-board-bath-check').checked;
+            document.getElementById('bk-board-bath-details').classList.toggle('hidden', !checked);
+            if (checked && Number(document.getElementById('bk-board-bath-orig').value) === 0) pickBoardGroomingPreset('沖涼');
+            recalcBookingTotal();
+        }
+        function setBoardGroomingTier(tierId) {
+            bkBoardGroomingTier = tierId;
+            document.getElementById('bgtier-w1').className = tierId === 'w1' ? 'px-2.5 py-1 rounded-full bg-amber-500 text-white font-black text-[11px]' : 'px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-800 font-black text-[11px]';
+            document.getElementById('bgtier-w2').className = tierId === 'w2' ? 'px-2.5 py-1 rounded-full bg-amber-500 text-white font-black text-[11px]' : 'px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-800 font-black text-[11px]';
+            pickBoardGroomingPreset(document.getElementById('bk-board-bath-name').value || '沖涼');
+        }
+        function pickBoardGroomingPreset(label) {
+            document.getElementById('bk-board-bath-name').value = label;
+            const tier = DOG_WEIGHT_TIERS.find(w => w.id === bkBoardGroomingTier) || DOG_WEIGHT_TIERS[0];
+            document.getElementById('bk-board-bath-orig').value = label.includes('全手剪') ? tier.full : (label.includes('半手剪') ? tier.half : (label.includes('全剷') ? tier.shave : (label.includes('貓') ? 680 : tier.bathShort)));
+            recalcBookingTotal();
+        }
+
+        function renderAddonChips() {
+            const items = currentServiceCat === 'home' ? HOME_ADDON_ITEMS : ADDON_ITEMS;
+            document.getElementById('addons-chips-container').innerHTML = items.map(item => {
+                const count = getAddonCount(item);
+                if (count > 0) {
+                    return `<div class="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-xs font-bold border bg-[#E83E61] text-white border-[#E83E61] shadow-xs"><span onclick="adjustAddonQty('${item}', -${count})" class="cursor-pointer">${item}</span><button type="button" onclick="adjustAddonQty('${item}', -1)" class="w-5 h-5 rounded-full bg-white/25 flex items-center justify-center font-black leading-none">−</button><span class="min-w-[14px] text-center font-black">${count}</span><button type="button" onclick="adjustAddonQty('${item}', 1)" class="w-5 h-5 rounded-full bg-white/25 flex items-center justify-center font-black leading-none">+</button></div>`;
+                }
+                return `<button type="button" onclick="adjustAddonQty('${item}', 1)" class="px-3 py-1.5 rounded-full text-xs font-bold border transition bg-white text-gray-700 border-gray-200 hover:border-[#E83E61]/50">${item}</button>`;
+            }).join('');
+        }
+        function getAddonBaseName(entry) { return String(entry || '').replace(/\s*×\s*\d+$/, '').trim(); }
+        function getAddonCount(baseItem) { const f = selectedAddons.find(x => getAddonBaseName(x) === baseItem); if (!f) return 0; const m = String(f).match(/×\s*(\d+)$/); return m ? Number(m[1]) : 1; }
+        function adjustAddonQty(baseItem, delta) {
+            const next = Math.max(0, getAddonCount(baseItem) + delta);
+            selectedAddons = selectedAddons.filter(x => getAddonBaseName(x) !== baseItem);
+            if (next === 1) selectedAddons.push(baseItem); else if (next > 1) selectedAddons.push(`${baseItem} ×${next}`);
+            renderAddonChips(); recalcBookingTotal();
+        }
+        function getAddonsTotalPrice() {
+            return selectedAddons.reduce((s, lbl) => {
+                const pm = String(lbl).match(/\+\$(\d+)/), qm = String(lbl).match(/×\s*(\d+)$/);
+                return s + ((pm ? Number(pm[1]) : 0) * (qm ? Number(qm[1]) : 1));
+            }, 0);
+        }
+        function recalcBookingTotal() {
+            const base = Number(document.getElementById('bk-base-price')?.value) || 0;
+            const detangle = Number(document.getElementById('bk-detangle-fee')?.value) || 0;
+            const transport = Number(document.getElementById('bk-transport-fee')?.value) || 0;
+            const discountRate = Number(document.getElementById('bk-discount-rate')?.value) || 1;
+            const isCny = !!getCnyRuleForDate(document.getElementById('bk-date')?.value);
+            const boardBathChecked = document.getElementById('bk-board-bath-check')?.checked;
+            const boardBathDiscounted = boardBathChecked ? Math.round((Number(document.getElementById('bk-board-bath-orig')?.value) || 0) * (isCny ? 1 : 0.95)) : 0;
+            const total = Math.max(0, (document.getElementById('bk-use-pkg')?.checked ? 0 : Math.max(0, Math.round((base + boardBathDiscounted + getAddonsTotalPrice() + detangle) * discountRate))) + transport);
+            const rateLabel = discountRate < 1
+                ? ` (${Math.round(discountRate * 100)}折)`
+                : (discountRate > 1 ? ` (🧧+${Math.round((discountRate - 1) * 100)}%)` : '');
+            document.getElementById('bk-total-display').textContent = `$${total.toLocaleString()}${rateLabel} · ${bkSelectedTime}`;
+            return total;
+        }
+        function saveBookingForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('bk-id').value;
+            const total = recalcBookingTotal();
+            const discountRate = Number(document.getElementById('bk-discount-rate')?.value) || 1;
+            const dateVal = document.getElementById('bk-date').value;
+            const isCny = !!getCnyRuleForDate(dateVal);
+            const rawBefore = (Number(document.getElementById('bk-base-price').value) || 0) + (document.getElementById('bk-board-bath-check')?.checked ? Math.round((Number(document.getElementById('bk-board-bath-orig')?.value) || 0) * (isCny ? 1 : 0.95)) : 0) + getAddonsTotalPrice() + (Number(document.getElementById('bk-detangle-fee').value) || 0);
+            const payload = {
+                id: id || 'ev_' + Date.now(), date: dateVal, time: bkSelectedTime,
+                duration: Number(document.getElementById('bk-duration').value) || 90, staff: document.getElementById('bk-staff').value,
+                ownerName: document.getElementById('bk-owner-name').value.trim(), phone: document.getElementById('bk-phone').value.trim(),
+                petName: document.getElementById('bk-pet-name').value.trim(), breed: document.getElementById('bk-breed').value.trim(),
+                weight: document.getElementById('bk-weight').value.trim(), serviceCat: currentServiceCat, serviceName: document.getElementById('bk-service-name').value.trim(),
+                basePrice: Number(document.getElementById('bk-base-price').value) || 0, addons: [...selectedAddons],
+                detangleFee: Number(document.getElementById('bk-detangle-fee').value) || 0, transportFee: Number(document.getElementById('bk-transport-fee').value) || 0,
+                discountRate, discount: discountRate < 1 ? Math.max(0, rawBefore - Math.round(rawBefore * discountRate)) : 0, total,
+                paid: document.getElementById('bk-paid').value === 'true', alertTag: document.getElementById('bk-alert-tag').value.trim(),
+                notes: document.getElementById('bk-notes').value.trim(), isHomeVisit: document.getElementById('bk-is-homevisit').checked,
+                boardCheckin: currentServiceCat === 'board' ? document.getElementById('bk-board-checkin').value : '',
+                boardCheckout: currentServiceCat === 'board' ? document.getElementById('bk-board-checkout').value : '',
+                boardBathChecked: currentServiceCat === 'board' && document.getElementById('bk-board-bath-check').checked,
+                boardBathName: document.getElementById('bk-board-bath-name').value.trim(), boardBathOrig: Number(document.getElementById('bk-board-bath-orig').value) || 0
+            };
+            if (!id && document.getElementById('bk-use-pkg').checked && !getCnyRuleForDate(dateVal)) {
+                const pet = state.pets.find(p => p.name === payload.petName || p.phone === payload.phone);
+                if (pet && (pet.pkgRemain || 0) > 0) {
+                    pet.pkgRemain -= 1;
+                    state.packages.push({ id: 'pkg_use_' + Date.now(), date: payload.date, petName: payload.petName, ownerName: payload.ownerName, plan: `扣 1 堂（預約：${payload.serviceName}）`, added: -1, amount: 0 });
+                }
+            }
+            if (id) { const idx = state.events.findIndex(x => x.id === id); if (idx >= 0) state.events[idx] = payload; } else { state.events.push(payload); }
+            selectedDateStr = payload.date; saveState(); closeBookingModal(); renderAll(); showToast('✓ 預約已儲存');
+        }
+        function deleteCurrentBooking() { const id = document.getElementById('bk-id').value; if (!id) return; state.events = state.events.filter(e => e.id !== id); saveState(); closeBookingModal(); renderAll(); showToast('已刪除此筆預約'); }
+
+        // ==================== TAB 2：毛孩檔案與套票 ====================
+        function toggleLowPkgPanel() { document.getElementById('low-pkg-panel').classList.toggle('hidden'); }
+        function renderPetsView() {
+            const q = document.getElementById('pet-search-input').value.trim().toLowerCase(), sp = document.getElementById('pet-species-filter').value;
+            document.getElementById('pet-stat-total').textContent = state.pets.length;
+            const lowPets = state.pets.filter(p => Number(p.pkgRemain) === 1);
+            document.getElementById('pet-stat-low').textContent = `${lowPets.length} 戶`;
+            document.getElementById('low-pkg-list').innerHTML = lowPets.length === 0 ? `<div class="text-xs text-amber-700">目前沒有剛好剩 1 堂的客戶</div>` : lowPets.map(p => `<div class="p-2.5 rounded-xl bg-white border border-amber-200 flex items-center justify-between gap-2"><div><div class="text-xs font-black">${p.name} · ${p.ownerName} (${p.phone})</div><div class="text-[11px] text-amber-700">剩餘 1 堂套票</div></div><button type="button" onclick="openPetModal('${p.id}')" class="px-3 py-1 rounded-full bg-[#E83E61] text-white text-xs font-black">立即續購</button></div>`).join('');
+            const filtered = state.pets.filter(p => (sp === 'all' || p.species === sp) && (!q || p.name.toLowerCase().includes(q) || p.ownerName.toLowerCase().includes(q) || p.phone.includes(q) || (p.address || '').toLowerCase().includes(q)));
+            const todayMs = new Date(getTodayStr() + 'T00:00:00').getTime();
+            document.getElementById('pets-list-container').innerHTML = filtered.map(p => {
+                const petEvents = state.events.filter(ev => ev.petName === p.name || ev.phone === p.phone).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                const lastDate = petEvents.length > 0 ? petEvents[0].date : '';
+                const daysAgo = lastDate ? Math.floor((todayMs - new Date(lastDate + 'T00:00:00').getTime()) / 86400000) : null;
+                const overdueBadge = (daysAgo !== null && daysAgo > 60) ? `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-black">⏰ 已 ${daysAgo} 天未回訪</span>` : (lastDate ? `<span class="text-[10px] text-gray-400 font-bold">上次：${lastDate}</span>` : '');
+                return `<div class="card-soft p-3.5 space-y-2.5"><div class="flex items-start justify-between gap-2.5"><div class="flex items-center gap-3 min-w-0"><div onclick="${p.photo ? `openPhotoLightbox('${p.photo}', '${p.name}')` : ''}" class="w-12 h-12 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-2xl overflow-hidden shrink-0 ${p.photo ? 'cursor-pointer' : ''}">${p.photo ? `<img src="${p.photo}" class="w-full h-full object-cover">` : (p.species === 'cat' ? '🐱' : '🐶')}</div><div class="min-w-0"><div class="font-black text-sm truncate">${p.name} <span class="text-xs font-bold text-gray-400">· ${p.breed || ''} ${p.weight || ''}</span></div><div class="text-xs text-gray-600">飼主：${p.ownerName} · 📞 ${p.phone}</div><div class="flex flex-wrap items-center gap-1.5 mt-0.5">${p.address ? `<span class="text-[11px] text-gray-500 truncate">📍 ${p.address}</span>` : ''}${overdueBadge}</div></div></div><span class="px-2.5 py-1 rounded-full text-xs font-black shrink-0 ${Number(p.pkgRemain) === 1 ? 'bg-amber-100 text-amber-800' : 'bg-pink-50 text-[#E83E61]'}">🎟️ 剩 ${p.pkgRemain || 0} 堂</span></div><div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs"><div class="text-gray-500 font-bold">沖涼 $${p.bathPrice} · 剪毛 $${p.trimPrice}</div><div class="flex items-center gap-1.5"><button type="button" onclick="openPetHealthHistory('${p.id}')" class="px-3 py-1 rounded-full bg-sky-50 text-sky-700 font-black">🩺 健康報告 (${(p.healthReports || []).length})</button><button type="button" onclick="openPetModal('${p.id}')" class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 font-black">查看檔案 / 加購套票</button></div></div></div>`;
+            }).join('');
+
+            const pkgList = state.packages.slice().reverse();
+            document.getElementById('pkg-history-count').textContent = `${pkgList.length} 筆`;
+            document.getElementById('pkg-history-list').innerHTML = pkgList.length === 0
+                ? `<div class="text-xs text-gray-400 py-4 text-center">尚無套票紀錄</div>`
+                : pkgList.map(item => {
+                    const isUse = Number(item.added) < 0;
+                    return `<div class="p-2.5 rounded-xl bg-gray-50 flex items-center justify-between text-xs gap-2"><div class="min-w-0"><div class="font-black text-[#231F20] truncate">${item.petName} <span class="text-gray-400 font-bold">· ${item.ownerName || ''}</span></div><div class="text-[11px] text-gray-500">${item.date} · ${item.plan}</div></div><div class="text-right shrink-0"><span class="px-2 py-0.5 rounded-full font-black text-[11px] ${isUse ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${isUse ? item.added + ' 堂' : '+' + item.added + ' 堂'}</span>${Number(item.amount) > 0 ? `<div class="text-[11px] font-black text-[#E83E61] mt-0.5">$${Number(item.amount).toLocaleString()}</div>` : ''}</div></div>`;
+                }).join('');
+        }
+
+        function openPetModal(petId = null) {
+            pmTempPhoto = '';
+            document.getElementById('pm-pkg-plan').value = '';
+            document.getElementById('pm-pkg-add').value = '0';
+            document.getElementById('pm-pkg-fee').value = '0';
+            if (petId) {
+                const p = state.pets.find(x => x.id === petId);
+                if (!p) return;
+                document.getElementById('pet-modal-title').textContent = '編輯毛孩檔案／購買套票';
+                document.getElementById('pm-delete-btn').classList.remove('hidden');
+                document.getElementById('pm-id').value = p.id;
+                document.getElementById('pm-name').value = p.name || '';
+                document.getElementById('pm-species').value = p.species || 'dog';
+                document.getElementById('pm-breed').value = p.breed || '';
+                document.getElementById('pm-weight').value = p.weight || '';
+                document.getElementById('pm-owner').value = p.ownerName || '';
+                document.getElementById('pm-phone').value = p.phone || '';
+                document.getElementById('pm-address').value = p.address || '';
+                document.getElementById('pm-bath-price').value = p.bathPrice || 320;
+                document.getElementById('pm-trim-price').value = p.trimPrice || 530;
+                document.getElementById('pm-notes').value = p.notes || '';
+                document.getElementById('pm-current-pkg').textContent = p.pkgRemain || 0;
+                pmTempPhoto = p.photo || '';
+                document.getElementById('pm-photo-preview').innerHTML = p.photo ? `<img src="${p.photo}" class="w-full h-full object-cover">` : (p.species === 'cat' ? '🐱' : '🐶');
+                document.getElementById('pm-health-section').classList.remove('hidden');
+                document.getElementById('pm-add-hr-btn').onclick = () => { closePetModal(); openHealthModal(p.id); };
+                const hrs = p.healthReports || [];
+                document.getElementById('pm-health-list').innerHTML = hrs.length === 0
+                    ? `<div class="text-xs text-sky-700">尚無健康報告</div>`
+                    : hrs.slice().reverse().map(hr => `<div class="p-2.5 rounded-xl bg-white border border-sky-200 text-xs space-y-1"><div class="font-black text-sky-900">${hr.timestamp}</div><div class="text-gray-700">皮膚：${hr.skin}${hr.skinOther ? ' (' + hr.skinOther + ')' : ''} · 耳朵：${hr.ear}${hr.earOther ? ' (' + hr.earOther + ')' : ''}</div><div class="text-gray-600">情緒：${hr.mood} · 剪甲：${hr.nail}</div></div>`).join('');
+            } else {
+                document.getElementById('pet-modal-title').textContent = '登記新毛孩檔案';
+                document.getElementById('pm-delete-btn').classList.add('hidden');
+                document.getElementById('pm-id').value = '';
+                document.getElementById('pm-name').value = '';
+                document.getElementById('pm-species').value = 'dog';
+                document.getElementById('pm-breed').value = '';
+                document.getElementById('pm-weight').value = '';
+                document.getElementById('pm-owner').value = '';
+                document.getElementById('pm-phone').value = '';
+                document.getElementById('pm-address').value = '';
+                document.getElementById('pm-bath-price').value = '320';
+                document.getElementById('pm-trim-price').value = '530';
+                document.getElementById('pm-notes').value = '';
+                document.getElementById('pm-current-pkg').textContent = '0';
+                document.getElementById('pm-photo-preview').innerHTML = '🐾';
+                document.getElementById('pm-health-section').classList.add('hidden');
+            }
+            document.getElementById('pet-modal').classList.remove('hidden');
+        }
+        function closePetModal() { document.getElementById('pet-modal').classList.add('hidden'); }
+        function handlePetPhotoInput(e) {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                pmTempPhoto = ev.target.result;
+                document.getElementById('pm-photo-preview').innerHTML = `<img src="${pmTempPhoto}" class="w-full h-full object-cover">`;
+            };
+            r.readAsDataURL(f);
+        }
+        function applyPkgPreset(plan, added, fee) {
+            document.getElementById('pm-pkg-plan').value = plan;
+            document.getElementById('pm-pkg-add').value = added;
+            document.getElementById('pm-pkg-fee').value = fee;
+        }
+        function savePetForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('pm-id').value;
+            const existing = id ? state.pets.find(p => p.id === id) : null;
+            const pkgAdd = Number(document.getElementById('pm-pkg-add').value) || 0;
+            const pkgFee = Number(document.getElementById('pm-pkg-fee').value) || 0;
+            const pkgPlan = document.getElementById('pm-pkg-plan').value.trim() || `${pkgAdd} 堂套票`;
+            const petObj = {
+                id: id || 'pet_' + Date.now(),
+                name: document.getElementById('pm-name').value.trim(),
+                species: document.getElementById('pm-species').value,
+                breed: document.getElementById('pm-breed').value.trim(),
+                weight: document.getElementById('pm-weight').value.trim(),
+                ownerName: document.getElementById('pm-owner').value.trim(),
+                phone: document.getElementById('pm-phone').value.trim(),
+                address: document.getElementById('pm-address').value.trim(),
+                bathPrice: Number(document.getElementById('pm-bath-price').value) || 0,
+                trimPrice: Number(document.getElementById('pm-trim-price').value) || 0,
+                notes: document.getElementById('pm-notes').value.trim(),
+                photo: pmTempPhoto || (existing ? existing.photo : ''),
+                pkgRemain: (existing ? Number(existing.pkgRemain) || 0 : 0) + pkgAdd,
+                healthReports: existing ? (existing.healthReports || []) : []
+            };
+            if (pkgAdd > 0 || pkgFee > 0) {
+                state.packages.push({ id: 'pkg_' + Date.now(), date: getTodayStr(), petName: petObj.name, ownerName: petObj.ownerName, plan: pkgPlan, added: pkgAdd, amount: pkgFee });
+            }
+            if (existing) {
+                const idx = state.pets.findIndex(p => p.id === id);
+                state.pets[idx] = petObj;
+            } else {
+                state.pets.push(petObj);
+            }
+            saveState(); closePetModal(); renderPetsView(); showToast('✓ 毛孩檔案已儲存');
+        }
+        function deleteCurrentPet() {
+            const id = document.getElementById('pm-id').value;
+            if (!id) return;
+            state.pets = state.pets.filter(p => p.id !== id);
+            saveState(); closePetModal(); renderPetsView(); showToast('已刪除毛孩檔案');
+        }
+
+        function deletePetHealthReport(petId, reportId) {
+            const p = state.pets.find(x => x.id === petId);
+            if (!p || !Array.isArray(p.healthReports)) return;
+            if (pendingDeleteReportId !== reportId) {
+                pendingDeleteReportId = reportId;
+                clearTimeout(pendingDeleteReportTimer);
+                openPetHealthHistory(petId);
+                showToast('⚠️ 再點一次「確認刪？」即可刪除此健康報告');
+                pendingDeleteReportTimer = setTimeout(() => {
+                    pendingDeleteReportId = null;
+                    if (!document.getElementById('pet-health-history-modal').classList.contains('hidden')) {
+                        openPetHealthHistory(petId);
+                    }
+                }, 3000);
+                return;
+            }
+            clearTimeout(pendingDeleteReportTimer);
+            pendingDeleteReportId = null;
+            p.healthReports = p.healthReports.filter(hr => hr.id !== reportId);
+            saveState();
+            openPetHealthHistory(petId);
+            renderPetsView();
+            showToast('已刪除健康報告');
+        }
+
+        function openPetHealthHistory(petId) {
+            const p = state.pets.find(x => x.id === petId);
+            if (!p) return;
+            document.getElementById('phh-title').textContent = `🩺 ${p.name} · 歷次健康報告`;
+            document.getElementById('phh-add-btn').onclick = () => { document.getElementById('pet-health-history-modal').classList.add('hidden'); openHealthModal(p.id); };
+            const hrs = (p.healthReports || []).slice().reverse();
+            document.getElementById('phh-list').innerHTML = hrs.length === 0
+                ? `<div class="text-xs text-gray-400 py-6 text-center">尚無健康報告紀錄</div>`
+                : hrs.map(hr => {
+                    const allPhotos = [...(hr.skinPhotos || []), ...(hr.earPhotos || []), ...(hr.moodPhotos || []), ...(hr.nailPhotos || [])];
+                    const isConfirming = pendingDeleteReportId === hr.id;
+                    return `<div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200 text-xs space-y-1.5"><div class="flex items-center justify-between gap-2"><span class="font-black text-sky-900">${hr.timestamp}</span><button type="button" onclick="deletePetHealthReport('${p.id}', '${hr.id}')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition ${isConfirming ? 'bg-red-600 text-white font-black' : 'bg-white text-gray-500 border border-gray-200 hover:text-red-600'}">${isConfirming ? '確認刪？' : '刪'}</button></div><div class="font-bold text-gray-700">皮膚：${hr.skin}${hr.skinOther ? ' (' + hr.skinOther + ')' : ''} · 耳朵：${hr.ear}${hr.earOther ? ' (' + hr.earOther + ')' : ''}</div><div class="text-gray-600">情緒：${hr.mood}${hr.moodOther ? ' (' + hr.moodOther + ')' : ''} · 剪甲：${hr.nail}${hr.nailOther ? ' (' + hr.nailOther + ')' : ''}</div>${allPhotos.length > 0 ? `<div class="flex flex-wrap gap-1.5 pt-1">${allPhotos.map(src => `<img src="${src}" onclick="openPhotoLightbox('${src}', '${p.name} · ${hr.timestamp}')" class="w-12 h-12 rounded-xl object-cover border border-sky-200 cursor-pointer">`).join('')}</div>` : ''}</div>`;
+                }).join('');
+            document.getElementById('pet-health-history-modal').classList.remove('hidden');
+        }
+        function openHealthReportFromDetail() {
+            const ev = state.events.find(e => e.id === viewingDetailEventId);
+            if (!ev) return;
+            const pet = state.pets.find(p => p.name === ev.petName || p.phone === ev.phone);
+            closeBookingDetailModal();
+            openHealthModal(pet ? pet.id : null, ev);
+        }
+        function openHealthModal(petId = null, evFallback = null) {
+            hrTargetPetId = petId;
+            const pet = petId ? state.pets.find(p => p.id === petId) : null;
+            document.getElementById('hr-subtitle').textContent = pet ? `${pet.name} · ${pet.ownerName}` : (evFallback ? `${evFallback.petName} · ${evFallback.ownerName}` : '毛孩健康紀錄');
+            hrDraft = { skin: '正常', skinOther: '', skinPhotos: [], ear: '正常', earOther: '', earPhotos: [], mood: '良好', moodOther: '', moodPhotos: [], nail: '已修剪', nailOther: '', nailPhotos: [] };
+            ['skin', 'ear', 'mood', 'nail'].forEach(k => {
+                selectHrOption(k, hrDraft[k]);
+                document.getElementById(`hr-${k}-other`).value = '';
+                renderHrPhotos(k);
+            });
+            const acc = document.getElementById('hr-history-accordion');
+            const hrs = pet?.healthReports || [];
+            if (hrs.length > 0) {
+                acc.classList.remove('hidden');
+                document.getElementById('hr-history-title').textContent = `📖 過往洗澡健康回顧 (${hrs.length} 次)`;
+                document.getElementById('hr-history-items').innerHTML = hrs.slice().reverse().map(hr => `<div class="p-2 rounded-xl bg-white border border-sky-200 text-[11px]"><b>${hr.timestamp}</b>：皮膚 ${hr.skin}、耳朵 ${hr.ear}、情緒 ${hr.mood}、剪甲 ${hr.nail}</div>`).join('');
+            } else { acc.classList.add('hidden'); }
+            document.getElementById('health-modal').classList.remove('hidden');
+        }
+        function closeHealthModal() { document.getElementById('health-modal').classList.add('hidden'); }
+        function toggleHrHistoryList() { document.getElementById('hr-history-items').classList.toggle('hidden'); }
+        function selectHrOption(field, val) {
+            hrDraft[field] = val;
+            document.querySelectorAll(`#hr-${field}-opts .hr-opt`).forEach(btn => {
+                const active = btn.textContent.includes(val) || (val === '其他' && btn.textContent.includes('其他'));
+                btn.className = active ? 'hr-opt px-3 py-1.5 rounded-full bg-[#E83E61] text-white font-black' : 'hr-opt px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 font-bold';
+            });
+            document.getElementById(`hr-${field}-other`).classList.toggle('hidden', val !== '其他');
+        }
+        function handleHrPhotoUpload(e, field) {
+            const files = Array.from(e.target.files || []);
+            files.forEach(f => {
+                const r = new FileReader();
+                r.onload = ev => { hrDraft[`${field}Photos`].push(ev.target.result); renderHrPhotos(field); };
+                r.readAsDataURL(f);
+            });
+        }
+        function renderHrPhotos(field) {
+            const list = hrDraft[`${field}Photos`] || [];
+            document.getElementById(`hr-${field}-photos`).innerHTML = list.map((src, idx) => `<div class="relative w-14 h-14 rounded-xl overflow-hidden border border-gray-200"><img src="${src}" onclick="openPhotoLightbox('${src}')" class="w-full h-full object-cover cursor-pointer"><button type="button" onclick="hrDraft['${field}Photos'].splice(${idx},1);renderHrPhotos('${field}')" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white text-[10px] font-black">✕</button></div>`).join('');
+        }
+        function saveHealthReport() {
+            const now = new Date();
+            const ts = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const report = {
+                id: 'hr_' + Date.now(),
+                timestamp: ts,
+                skin: hrDraft.skin, skinOther: document.getElementById('hr-skin-other').value.trim(), skinPhotos: hrDraft.skinPhotos || [],
+                ear: hrDraft.ear, earOther: document.getElementById('hr-ear-other').value.trim(), earPhotos: hrDraft.earPhotos || [],
+                mood: hrDraft.mood, moodOther: document.getElementById('hr-mood-other').value.trim(), moodPhotos: hrDraft.moodPhotos || [],
+                nail: hrDraft.nail, nailOther: document.getElementById('hr-nail-other').value.trim(), nailPhotos: hrDraft.nailPhotos || []
+            };
+            const pet = hrTargetPetId ? state.pets.find(p => p.id === hrTargetPetId) : null;
+            if (pet) {
+                if (!pet.healthReports) pet.healthReports = [];
+                pet.healthReports.push(report);
+            }
+            saveState(); closeHealthModal(); renderPetsView(); showToast('✓ 健康報告已儲存');
+        }
+
+        // ==================== TAB 3 & 4：排班與零售 ====================
+        function shiftScheduleMonth(delta) {
+            const [y, m] = schedMonthCursor.split('-').map(Number);
+            const d = new Date(y, m - 1 + delta, 1);
+            schedMonthCursor = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            schedSelectedDate = `${schedMonthCursor}-01`;
+            renderScheduleView();
+        }
+        function calcShiftHours(entry) {
+            if (!entry) return 8;
+            if (entry === '休假') return 0;
+            if (typeof entry === 'object' && entry.start && entry.end) {
+                const [sh, sm] = entry.start.split(':').map(Number), [eh, em] = entry.end.split(':').map(Number);
+                let mins = (eh * 60 + em) - (sh * 60 + sm);
+                if (mins < 0) mins += 1440;
+                return Number((mins / 60).toFixed(1));
+            }
+            return 8;
+        }
+        function renderScheduleView() {
+            const [y, m] = schedMonthCursor.split('-').map(Number);
+            document.getElementById('sched-month-label').textContent = `${y}年${m}月`;
+            document.getElementById('sched-hours-month-badge').textContent = `${y}年${m}月工時`;
+            const startWeekday = new Date(y, m - 1, 1).getDay(), daysInMonth = new Date(y, m, 0).getDate();
+            let gHtml = '';
+            for (let i = 0; i < startWeekday; i++) gHtml += `<div></div>`;
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dStr = `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`, isSel = dStr === schedSelectedDate;
+                const daySched = state.schedules[dStr] || {};
+                const offCount = STAFF_LIST.filter(s => daySched[s.id] === '休假').length;
+                const workCount = STAFF_LIST.length - offCount;
+                gHtml += `<button type="button" onclick="schedSelectedDate='${dStr}';renderScheduleView()" class="p-1.5 rounded-xl border text-center transition ${isSel ? 'bg-[#E83E61] text-white border-[#E83E61]' : 'bg-white border-gray-100 hover:bg-pink-50/50'}"><div class="text-xs font-black">${day}</div><div class="text-[10px] font-bold mt-0.5 ${isSel ? 'text-pink-100' : 'text-emerald-700'}">${workCount}人班</div></button>`;
+            }
+            document.getElementById('sched-month-grid').innerHTML = gHtml;
+
+            const isPastLocked = schedSelectedDate < getTodayStr() && !isBossMode;
+            document.getElementById('sched-selected-date-title').textContent = `${formatDisplayDate(schedSelectedDate)} 排班設定`;
+            document.getElementById('sched-lock-badge').classList.toggle('hidden', !isPastLocked);
+            document.getElementById('sched-lock-hint').textContent = isPastLocked ? '此日期已過期，僅限老闆登入後修改' : '選擇「時間」直接設定上班時段（自動計算時數），或選擇「休假」';
+            const daySched = state.schedules[schedSelectedDate] || {};
+            document.getElementById('sched-staff-cards').innerHTML = STAFF_LIST.map(s => {
+                const cur = daySched[s.id] || { start: '11:00', end: '19:00', label: '11:00-19:00 (8h)' };
+                const isOff = cur === '休假';
+                const startVal = typeof cur === 'object' && cur.start ? cur.start : '11:00';
+                const endVal = typeof cur === 'object' && cur.end ? cur.end : '19:00';
+                const badgeText = isOff ? '休假' : (typeof cur === 'object' && cur.label ? cur.label : `${startVal}-${endVal}`);
+                return `<div class="p-3 rounded-2xl bg-gray-50 border border-gray-200 space-y-2.5"><div class="flex items-center justify-between"><span class="font-black text-sm">${s.name}</span><span class="px-2.5 py-0.5 rounded-full text-xs font-black ${isOff ? 'bg-gray-200 text-gray-600' : 'bg-emerald-100 text-emerald-800'}">${badgeText}</span></div><div class="grid grid-cols-2 gap-1.5 text-xs font-black"><button type="button" ${isPastLocked ? 'disabled' : ''} onclick="setStaffShift('${schedSelectedDate}','${s.id}','time')" class="py-2 rounded-xl ${!isOff ? 'bg-[#E83E61] text-white' : 'bg-white border border-gray-200 text-gray-700'}">⏰ 時間</button><button type="button" ${isPastLocked ? 'disabled' : ''} onclick="setStaffShift('${schedSelectedDate}','${s.id}','休假')" class="py-2 rounded-xl ${isOff ? 'bg-gray-800 text-white' : 'bg-white border border-gray-200 text-gray-700'}">休假</button></div>${!isOff ? `<div class="pt-1 flex items-center gap-1.5 text-xs"><span class="text-[11px] font-bold text-gray-500 shrink-0">時段：</span><input type="time" ${isPastLocked ? 'disabled' : ''} value="${startVal}" onchange="updateCustomShiftTime('${schedSelectedDate}','${s.id}',this.value,'${endVal}')" class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-gray-200 bg-white font-bold text-xs"><span class="text-gray-400 font-bold">～</span><input type="time" ${isPastLocked ? 'disabled' : ''} value="${endVal}" onchange="updateCustomShiftTime('${schedSelectedDate}','${s.id}','${startVal}',this.value)" class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-gray-200 bg-white font-bold text-xs"></div>` : ''}</div>`;
+            }).join('');
+
+            if (!state.staffHourlyRates) state.staffHourlyRates = { bossA: 0, staffB: 75, staffC: 70 };
+            document.getElementById('sched-monthly-hours-grid').innerHTML = STAFF_LIST.map(s => {
+                let workDays = 0, offDays = 0, totalHours = 0;
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dStr = `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const h = calcShiftHours((state.schedules[dStr] || {})[s.id]);
+                    if (h > 0) { workDays++; totalHours += h; } else { offDays++; }
+                }
+                const rate = Number(state.staffHourlyRates[s.id]) || 0;
+                const estSalary = Math.round(totalHours * rate);
+                return `
+                    <div class="p-3 rounded-2xl bg-emerald-50/50 border border-emerald-100 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="font-black text-sm text-[#231F20]">${s.name}</div>
+                                <div class="text-[11px] text-gray-500 mt-0.5">上班 ${workDays} 天 · 休假 ${offDays} 天</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-lg font-black text-emerald-700">${Number(totalHours.toFixed(1))}h</div>
+                                <div class="text-[10px] font-bold text-gray-400">本月總工時</div>
+                            </div>
+                        </div>
+                        <div class="pt-1.5 border-t border-emerald-100 flex items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-1">
+                                <span class="text-gray-500 font-bold">時薪 $</span>
+                                <input type="number" min="0" value="${rate}" onchange="updateStaffHourlyRate('${s.id}', this.value)" class="w-16 px-2 py-0.5 rounded-lg border border-emerald-200 bg-white font-black text-right text-xs">
+                            </div>
+                            <span class="font-black text-[#E83E61]">${rate > 0 ? '預估 $' + estSalary.toLocaleString() : '設時薪試算'}</span>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+        function setStaffShift(dStr, staffId, shift) {
+            if (dStr < getTodayStr() && !isBossMode) return;
+            if (!state.schedules[dStr]) state.schedules[dStr] = {};
+            if (shift === 'time') { updateCustomShiftTime(dStr, staffId, '11:00', '19:00'); return; }
+            state.schedules[dStr][staffId] = '休假'; saveState(); renderScheduleView();
+        }
+        function updateCustomShiftTime(dStr, staffId, startT, endT) {
+            if (dStr < getTodayStr() && !isBossMode) return;
+            if (!state.schedules[dStr]) state.schedules[dStr] = {};
+            const [sh, sm] = startT.split(':').map(Number), [eh, em] = endT.split(':').map(Number);
+            let mins = (eh * 60 + em) - (sh * 60 + sm); if (mins < 0) mins += 1440;
+            state.schedules[dStr][staffId] = { start: startT, end: endT, label: `${startT}-${endT} (${Number((mins / 60).toFixed(1))}h)` };
+            saveState(); renderScheduleView();
+        }
+        function updateStaffHourlyRate(staffId, val) {
+            if (!state.staffHourlyRates) state.staffHourlyRates = { bossA: 0, staffB: 75, staffC: 70 };
+            state.staffHourlyRates[staffId] = Math.max(0, Number(val) || 0);
+            saveState(); renderScheduleView();
+        }
+
+        function renderRetailView() {
+            document.getElementById('retail-products-grid').innerHTML = state.products.map(p => `
+                <div class="p-3 rounded-2xl bg-pink-50/40 border border-pink-100 flex flex-col justify-between gap-2">
+                    <div>
+                        <div class="font-black text-xs text-[#231F20]">${p.name}</div>
+                        <div class="text-[11px] text-gray-500 mt-0.5">庫存：${p.stock} 件</div>
+                    </div>
+                    <div class="flex items-center justify-between gap-1 pt-1">
+                        <span class="font-black text-sm text-[#E83E61]">$${Number(p.price).toLocaleString()}</span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="deleteRetailProduct('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${pendingDeleteProductId === p.id ? 'bg-red-600 text-white font-black' : 'bg-gray-100 text-gray-500 hover:text-red-600'}">${pendingDeleteProductId === p.id ? '確認刪？' : '刪'}</button>
+                            <button type="button" onclick="sellRetailProduct('${p.id}')" class="px-2.5 py-1 rounded-xl bg-[#E83E61] text-white text-xs font-black">售出</button>
+                        </div>
+                    </div>
+                </div>`).join('');
+
+            const sales = state.retailSales.slice().reverse();
+            document.getElementById('retail-sales-list').innerHTML = sales.length === 0
+                ? `<div class="text-xs text-gray-400 py-4 text-center">尚無門市零售紀錄</div>`
+                : sales.map(s => `<div class="p-2.5 rounded-xl bg-gray-50 flex items-center justify-between text-xs"><div><b>${s.name}</b> · <span class="text-gray-400">${s.date}</span></div><span class="font-black text-emerald-700">+$${Number(s.amount).toLocaleString()}</span></div>`).join('');
+        }
+        function deleteRetailProduct(id) {
+            if (pendingDeleteProductId !== id) {
+                pendingDeleteProductId = id;
+                clearTimeout(pendingDeleteProductTimer);
+                renderRetailView();
+                showToast('⚠️ 再點一次「確認刪？」即可刪除商品');
+                pendingDeleteProductTimer = setTimeout(() => {
+                    pendingDeleteProductId = null;
+                    renderRetailView();
+                }, 3000);
+                return;
+            }
+            clearTimeout(pendingDeleteProductTimer);
+            pendingDeleteProductId = null;
+            state.products = state.products.filter(p => p.id !== id);
+            saveState();
+            renderRetailView();
+            showToast('已刪除商品');
+        }
+        function openProductModal() { document.getElementById('product-modal').classList.remove('hidden'); }
+        function saveNewProduct() { const name = document.getElementById('prod-name').value.trim(), price = Number(document.getElementById('prod-price').value) || 0, stock = Number(document.getElementById('prod-stock').value) || 10; if (!name || price <= 0) return; state.products.push({ id: 'pr_' + Date.now(), name, price, stock }); saveState(); document.getElementById('product-modal').classList.add('hidden'); renderRetailView(); showToast('✓ 已新增商品'); }
+        function sellRetailProduct(id) { const p = state.products.find(x => x.id === id); if (!p) return; if (p.stock > 0) p.stock -= 1; state.retailSales.push({ id: 'rs_' + Date.now(), date: getTodayStr(), name: p.name, amount: p.price }); saveState(); renderRetailView(); showToast(`已登記售出：${p.name} (+$${p.price})`); }
+
+        // ==================== TAB 5 & 6：老闆收支與上月對照表 ====================
+        function shiftFinanceMonth(delta) {
+            const [y, m] = finMonthCursor.split('-').map(Number);
+            const d = new Date(y, m - 1 + delta, 1);
+            finMonthCursor = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            renderFinanceView();
+        }
+
+        function getSplitAccounting(monthPrefix = null) {
+            let companyServiceIncome = 0, privateCareIncome = 0, privateCareUnpaid = 0;
+            const fallbackDate = getTodayStr();
+            state.events.forEach(ev => {
+                const evDate = ev.date || fallbackDate;
+                if (monthPrefix && !evDate.startsWith(monthPrefix)) return;
+                const isPureBoarding = ev.serviceCat === 'board' && ev.serviceName.includes('寄宿');
+                const boardBath95 = ev.boardBathChecked ? Math.round((Number(ev.boardBathOrig) || 0) * 0.95) : 0;
+                if (ev.isHomeVisit || isPureBoarding) {
+                    const netStayOrHome = Math.max(0, (Number(ev.total) || 0) - boardBath95);
+                    if (ev.paid) { companyServiceIncome += boardBath95; privateCareIncome += netStayOrHome; }
+                    else { privateCareUnpaid += netStayOrHome; }
+                } else { if (ev.paid) companyServiceIncome += (Number(ev.total) || 0); }
+            });
+            const pkgIncome = state.packages.filter(p => !monthPrefix || (p.date || fallbackDate).startsWith(monthPrefix)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+            const retailIncome = state.retailSales.filter(r => !monthPrefix || (r.date || fallbackDate).startsWith(monthPrefix)).reduce((s, r) => s + (Number(r.amount) || 0), 0);
+            const expenseTotal = state.expenses.filter(x => !monthPrefix || (x.date || fallbackDate).startsWith(monthPrefix)).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+            return { companyServiceIncome, privateCareIncome, privateCareUnpaid, pkgIncome, retailIncome, expenseTotal };
+        }
+
+        function renderCompareRow(label, prevVal, currVal, isExpense = false) {
+            const diff = currVal - prevVal;
+            let badge = '';
+            if (diff === 0) {
+                badge = `<span class="text-gray-400 font-bold">持平</span>`;
+            } else {
+                const isGood = isExpense ? diff < 0 : diff > 0;
+                const pct = prevVal > 0 ? ` (${Math.abs(Math.round(diff / prevVal * 100))}%)` : '';
+                const arrow = diff > 0 ? '▲' : '▼';
+                const colorCls = isGood ? 'text-emerald-600' : 'text-rose-600';
+                badge = `<span class="${colorCls} font-black">${arrow} ${diff > 0 ? '+' : '-'}$${Math.abs(diff).toLocaleString()}${pct}</span>`;
+            }
+            return `<tr><td class="py-2 pr-2 font-bold text-gray-700">${label}</td><td class="py-2 px-2 text-right text-gray-500">$${prevVal.toLocaleString()}</td><td class="py-2 px-2 text-right font-black text-[#231F20]">$${currVal.toLocaleString()}</td><td class="py-2 pl-2 text-right">${badge}</td></tr>`;
+        }
+
+        function renderFinanceView() {
+            const [y, m] = finMonthCursor.split('-').map(Number);
+            const prevD = new Date(y, m - 2, 1);
+            const prevPrefix = `${prevD.getFullYear()}-${String(prevD.getMonth() + 1).padStart(2, '0')}`;
+            const currPrefix = finMonthCursor;
+
+            const currAcc = getSplitAccounting(currPrefix);
+            const prevAcc = getSplitAccounting(prevPrefix);
+            const currNet = currAcc.companyServiceIncome + currAcc.pkgIncome + currAcc.retailIncome - currAcc.expenseTotal;
+            const prevNet = prevAcc.companyServiceIncome + prevAcc.pkgIncome + prevAcc.retailIncome - prevAcc.expenseTotal;
+
+            document.getElementById('fin-compare-month-label').textContent = `${y}年${m}月`;
+            document.getElementById('fin-th-prev').textContent = `${prevD.getFullYear()}/${prevD.getMonth() + 1}月`;
+            document.getElementById('fin-th-curr').textContent = `${y}/${m}月`;
+
+            document.getElementById('finance-summary-cards').innerHTML = `
+                <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] font-bold text-emerald-800">🏢 本月公司服務實收</div><div class="text-xl font-black text-emerald-900 mt-0.5">$${currAcc.companyServiceIncome.toLocaleString()}</div></div>
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[11px] font-bold text-amber-800">🎟️ 本月套票實收</div><div class="text-xl font-black text-amber-900 mt-0.5">$${currAcc.pkgIncome.toLocaleString()}</div></div>
+                <div class="p-3.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-[11px] font-bold text-[#E83E61]">🛍️ 本月門市零售</div><div class="text-xl font-black text-[#E83E61] mt-0.5">$${currAcc.retailIncome.toLocaleString()}</div></div>
+                <div class="p-3.5 rounded-2xl bg-gray-900 text-white"><div class="text-[11px] font-bold text-gray-300">📈 本月公司淨盈餘</div><div class="text-xl font-black text-emerald-300 mt-0.5">$${currNet.toLocaleString()}</div></div>`;
+
+            document.getElementById('finance-compare-tbody').innerHTML = [
+                renderCompareRow('公司服務實收', prevAcc.companyServiceIncome, currAcc.companyServiceIncome),
+                renderCompareRow('套票實收', prevAcc.pkgIncome, currAcc.pkgIncome),
+                renderCompareRow('門市零售收入', prevAcc.retailIncome, currAcc.retailIncome),
+                renderCompareRow('店務支出', prevAcc.expenseTotal, currAcc.expenseTotal, true),
+                renderCompareRow('公司淨盈餘', prevNet, currNet)
+            ].join('');
+
+            document.getElementById('finance-expense-list').innerHTML = state.expenses.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(x => {
+                const isConfirming = pendingDeleteExpenseId === x.id;
+                return `<div class="p-2.5 rounded-xl bg-gray-50 flex items-center justify-between text-xs"><div><b>${x.title}</b> · <span class="text-gray-400">${x.date}</span></div><div class="flex items-center gap-2.5"><span class="font-black text-red-600">-$${Number(x.amount).toLocaleString()}</span><button type="button" onclick="deleteExpense('${x.id}')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition ${isConfirming ? 'bg-red-600 text-white font-black' : 'text-gray-400 hover:text-red-500'}">${isConfirming ? '確認刪？' : '刪除'}</button></div></div>`;
+            }).join('');
+        }
+        function deleteExpense(id) {
+            if (pendingDeleteExpenseId !== id) {
+                pendingDeleteExpenseId = id;
+                clearTimeout(pendingDeleteExpenseTimer);
+                renderFinanceView();
+                showToast('⚠️ 再點一次「確認刪？」即可刪除此支出');
+                pendingDeleteExpenseTimer = setTimeout(() => {
+                    pendingDeleteExpenseId = null;
+                    if (currentTab === 'finance') renderFinanceView();
+                }, 3000);
+                return;
+            }
+            clearTimeout(pendingDeleteExpenseTimer);
+            pendingDeleteExpenseId = null;
+            state.expenses = state.expenses.filter(x => x.id !== id);
+            saveState();
+            renderFinanceView();
+            showToast('已刪除支出紀錄');
+        }
+        function pickExpenseCategory(cat) {
+            const input = document.getElementById('exp-title');
+            if (!input) return;
+            const prefix = `[${cat}] `;
+            const cur = input.value.trim();
+            if (cur.startsWith(prefix)) {
+                input.focus();
+                return;
+            }
+            const stripped = cur.replace(/^\[[^\]]+\]\s*/, '');
+            input.value = `${prefix}${stripped}`;
+            input.focus();
+        }
+        function openExpenseModal() {
+            document.getElementById('exp-title').value = '';
+            document.getElementById('exp-amount').value = '';
+            document.getElementById('exp-date').value = getTodayStr();
+            document.getElementById('expense-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('exp-title').focus(), 60);
+        }
+        function saveNewExpense() { const title = document.getElementById('exp-title').value.trim(), amount = Number(document.getElementById('exp-amount').value) || 0, date = document.getElementById('exp-date').value || getTodayStr(); if (!title || amount <= 0) return; state.expenses.push({ id: 'ex_' + Date.now(), date, title, amount }); saveState(); document.getElementById('expense-modal').classList.add('hidden'); renderFinanceView(); showToast('✓ 已登記支出'); }
+
+        function renderHomeVisitView() {
+            const acc = getSplitAccounting();
+            const list = state.events.filter(ev => ev.isHomeVisit || (ev.serviceCat === 'board' && ev.serviceName.includes('寄宿')));
+            document.getElementById('homevisit-count-badge').textContent = `共 ${list.length} 筆`;
+            document.getElementById('homevisit-summary-cards').innerHTML = `
+                <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-200"><div class="text-[11px] font-bold text-purple-800">✅ 專屬護理·已收實額</div><div class="text-xl font-black text-purple-900 mt-0.5">$${acc.privateCareIncome.toLocaleString()}</div></div>
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[11px] font-bold text-amber-800">⏳ 待收未付金額</div><div class="text-xl font-black text-amber-700 mt-0.5">$${acc.privateCareUnpaid.toLocaleString()}</div></div>
+                <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 col-span-2 md:col-span-1"><div class="text-[11px] font-bold text-gray-500">累計專屬服務單數</div><div class="text-xl font-black text-gray-800 mt-0.5">${list.length} 單</div></div>`;
+            document.getElementById('homevisit-list').innerHTML = list.length === 0 ? `<div class="text-xs text-gray-400 py-6 text-center">尚無專屬護理／外勤紀錄</div>` : list.map(ev => {
+                const bath95 = ev.boardBathChecked ? Math.round((Number(ev.boardBathOrig) || 0) * 0.95) : 0;
+                return `<div onclick="openBookingDetailModal('${ev.id}')" class="p-3.5 rounded-2xl bg-purple-50/60 border border-purple-200 flex items-center justify-between gap-2 cursor-pointer hover:bg-purple-100/50 transition"><div class="min-w-0"><div class="text-xs font-black truncate">${ev.date} · ${ev.petName} (${ev.ownerName})</div><div class="text-[11px] text-gray-600 mt-0.5">${ev.serviceName}${bath95 > 0 ? `（已拆出 $${bath95} 95折美容入公司帳）` : ''}</div></div><div class="text-right shrink-0"><div class="font-black text-sm text-purple-900">$${Math.max(0, (Number(ev.total) || 0) - bath95).toLocaleString()}</div><span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black mt-0.5 ${ev.paid ? 'bg-emerald-600 text-white' : 'bg-white text-[#E83E61] border border-pink-200'}">${ev.paid ? '已收款' : '未付款'}</span></div></div>`;
+            }).join('');
+        }
+
+        function openSettingsModal() {
+            document.getElementById('set-shop-name').value = state.shopName;
+            document.getElementById('set-staff-pin').value = state.staffPin;
+            document.getElementById('set-boss-pin').value = state.bossPin;
+            document.getElementById('set-passwords-box').classList.toggle('hidden', !isBossMode);
+            document.getElementById('set-passwords-locked-msg').classList.toggle('hidden', isBossMode);
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+        function saveShopSettings() {
+            state.shopName = document.getElementById('set-shop-name').value.trim() || state.shopName;
+            if (isBossMode) { const sp = document.getElementById('set-staff-pin').value.trim(), bp = document.getElementById('set-boss-pin').value.trim(); if (sp) state.staffPin = sp; if (bp) state.bossPin = bp; }
+            saveState(); document.getElementById('header-shop-name').textContent = state.shopName; document.getElementById('settings-modal').classList.add('hidden'); showToast('✓ 系統設定已儲存');
+        }
+        function exportBackupJson() {
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `agosto_backup_${getTodayStr()}.json`; a.click(); showToast('⬇️ 已匯出備份檔');
+        }
+        function importBackupJson(e) {
+            const f = e.target.files?.[0]; if (!f) return;
+            const r = new FileReader(); r.onload = ev => { try { const p = JSON.parse(ev.target.result); if (!p || !Array.isArray(p.events) || !Array.isArray(p.pets)) { showToast('❌ 備份檔格式不正確'); return; } state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), p); saveState(); document.getElementById('settings-modal').classList.add('hidden'); renderAll(); showToast('✓ 備份資料已成功還原！'); } catch { showToast('❌ 讀取備份檔失敗'); } }; r.readAsText(f); e.target.value = '';
+        }
+        function openCloudModal() { document.getElementById('cloud-modal').classList.remove('hidden'); }
+        function openGlobalSearch() { document.getElementById('global-search-input').value = ''; document.getElementById('global-search-results').innerHTML = ''; document.getElementById('global-search-modal').classList.remove('hidden'); setTimeout(() => document.getElementById('global-search-input').focus(), 80); }
+        function runGlobalSearch() {
+            const q = document.getElementById('global-search-input').value.trim().toLowerCase(), box = document.getElementById('global-search-results');
+            if (!q) { box.innerHTML = ''; return; }
+            const matches = state.events.filter(e => e.petName.toLowerCase().includes(q) || e.ownerName.toLowerCase().includes(q) || e.phone.includes(q) || e.serviceName.toLowerCase().includes(q));
+            box.innerHTML = matches.length === 0 ? `<div class="text-xs text-gray-400 text-center py-4">找不到相符紀錄</div>` : matches.map(ev => `<div onclick="document.getElementById('global-search-modal').classList.add('hidden');openBookingDetailModal('${ev.id}')" class="p-3 rounded-2xl bg-pink-50/50 border border-pink-100 flex items-center justify-between cursor-pointer"><div><div class="text-xs font-black">${ev.date} ${ev.time} · ${ev.petName} (${ev.ownerName})</div><div class="text-[11px] text-gray-600">${ev.serviceName}</div></div><span class="text-xs font-black text-[#E83E61]">$${ev.total}</span></div>`).join('');
+        }
+    </script>
+</body>
+</html>
